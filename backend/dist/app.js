@@ -9,6 +9,7 @@ const express_1 = __importDefault(require("express"));
 const cors_1 = __importDefault(require("cors"));
 const helmet_1 = __importDefault(require("helmet"));
 const cookie_parser_1 = __importDefault(require("cookie-parser"));
+const mongoose_1 = __importDefault(require("mongoose"));
 const env_1 = require("./config/env");
 const db_1 = require("./config/db");
 const errorAndValidation_1 = require("./middleware/errorAndValidation");
@@ -57,7 +58,7 @@ function createApp() {
     app.use('/assets', express_1.default.static(path_1.default.resolve(process.cwd(), 'public/assets')));
     // Ensure MongoDB connection on serverless environments before hitting API routes
     app.use('/api/v1', async (req, _res, next) => {
-        if (req.path === '/health')
+        if (req.path === '/health' || mongoose_1.default.connection.readyState === 1)
             return next();
         try {
             await (0, db_1.connectDB)();

@@ -12,6 +12,10 @@ const globalWithMongo = globalThis as GlobalWithMongo;
 
 export async function connectDB(uri?: string): Promise<typeof mongoose> {
   mongoose.set('strictQuery', true);
+  if (!uri && mongoose.connection.readyState === 1) {
+    return mongoose;
+  }
+
   const targetUri = uri || env.MONGODB_URI;
 
   if (mongoose.connection.readyState === 1 && globalWithMongo.__ambaMongoCache?.uri === targetUri) {

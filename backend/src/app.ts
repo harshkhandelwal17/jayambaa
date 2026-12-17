@@ -3,6 +3,7 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
+import mongoose from 'mongoose';
 import { env } from './config/env';
 import { connectDB } from './config/db';
 import { sanitizeBodyMiddleware, errorHandler } from './middleware/errorAndValidation';
@@ -63,7 +64,7 @@ export function createApp() {
 
   // Ensure MongoDB connection on serverless environments before hitting API routes
   app.use('/api/v1', async (req, _res, next) => {
-    if (req.path === '/health') return next();
+    if (req.path === '/health' || mongoose.connection.readyState === 1) return next();
     try {
       await connectDB();
       return next();

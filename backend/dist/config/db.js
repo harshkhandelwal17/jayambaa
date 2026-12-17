@@ -10,6 +10,9 @@ const env_1 = require("./env");
 const globalWithMongo = globalThis;
 async function connectDB(uri) {
     mongoose_1.default.set('strictQuery', true);
+    if (!uri && mongoose_1.default.connection.readyState === 1) {
+        return mongoose_1.default;
+    }
     const targetUri = uri || env_1.env.MONGODB_URI;
     if (mongoose_1.default.connection.readyState === 1 && globalWithMongo.__ambaMongoCache?.uri === targetUri) {
         return mongoose_1.default;
