@@ -2,7 +2,7 @@ import React from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, Check, FileDown, Printer, RotateCcw, Share2 } from 'lucide-react';
-import { apiFetch, formatINR, printPdfUrl } from '../../lib/api';
+import { apiFetch, apiUrl, formatINR, printPdfUrl } from '../../lib/api';
 import { StatusBadge } from '../../components/StatusBadge';
 import { BottlePreview } from '../../components/BottlePreview';
 
@@ -106,7 +106,7 @@ export const OrderDetailPage: React.FC = () => {
               <RotateCcw className="w-4 h-4" /> Repeat This Order
             </button>
             <a
-              href={`/api/v1/orders/${order._id}/pdf`}
+              href={apiUrl(`/orders/${order._id}/pdf`)}
               target="_blank"
               rel="noreferrer"
               className="min-h-[44px] px-4 rounded-xl border border-[#E4E7EC] bg-white font-semibold text-sm inline-flex items-center gap-1.5"

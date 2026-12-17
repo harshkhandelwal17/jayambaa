@@ -4,6 +4,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import { env } from './config/env';
+import { connectDB } from './config/db';
 import { sanitizeBodyMiddleware, errorHandler } from './middleware/errorAndValidation';
 import authRoutes from './routes/authRoutes';
 import catalogueRoutes from './routes/catalogueRoutes';
@@ -60,6 +61,21 @@ export function createApp() {
   app.use('/uploads', express.static(path.resolve(process.cwd(), 'uploads')));
   app.use('/assets', express.static(path.resolve(process.cwd(), 'public/assets')));
 
+  // Ensure MongoDB connection on serverless environments before hitting API routes
+  app.use('/api/v1', async (req, _res, next) => {
+    if (req.path === '/health') return next();
+    try {
+      await connectDB();
+      return next();
+    } catch (err) {
+      return next(err);
+    }
+  });
+
+  app.get('/', (_req, res) => {
+    res.json({ success: true, service: 'amba-plastolite-api', health: '/api/v1/health' });
+  });
+
   app.get('/api/v1/health', (_req, res) => {
     res.json({ success: true, service: 'amba-plastolite-api', status: 'ok', timestamp: new Date().toISOString() });
   });
@@ -76,3 +92,5 @@ export function createApp() {
   app.use(errorHandler);
   return app;
 }
+
+export default createApp();

@@ -11,7 +11,13 @@ export class ApiError extends Error {
   }
 }
 
-const API_BASE = import.meta.env.VITE_API_BASE || '/api/v1';
+export const API_BASE = (import.meta.env.VITE_API_BASE || '/api/v1').replace(/\/+$/, '');
+
+export function apiUrl(path: string): string {
+  if (/^https?:\/\//i.test(path)) return path;
+  const normalized = path.startsWith('/api/v1') ? path.slice('/api/v1'.length) : path;
+  return `${API_BASE}${normalized.startsWith('/') ? normalized : `/${normalized}`}`;
+}
 
 let refreshingPromise: Promise<boolean> | null = null;
 
@@ -86,7 +92,8 @@ export function formatINR(paise?: number): string {
   return `₹${(paise / 100).toFixed(2)}`;
 }
 
-export function printPdfUrl(pdfUrl: string): void {
+export function printPdfUrl(pdfPath: string): void {
+  const resolvedUrl = apiUrl(pdfPath);
   const iframe = document.createElement('iframe');
   iframe.style.position = 'fixed';
   iframe.style.right = '0';
@@ -94,13 +101,13 @@ export function printPdfUrl(pdfUrl: string): void {
   iframe.style.width = '0';
   iframe.style.height = '0';
   iframe.style.border = '0';
-  iframe.src = pdfUrl;
+  iframe.src = resolvedUrl;
   iframe.onload = () => {
     try {
       iframe.contentWindow?.focus();
       iframe.contentWindow?.print();
     } catch {
-      window.open(pdfUrl, '_blank', 'noreferrer');
+      window.open(resolvedUrl, '_blank', 'noreferrer');
     }
     setTimeout(() => iframe.remove(), 60_000);
   };

@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Globe, Lock, Phone } from 'lucide-react';
-import { apiFetch } from '../lib/api';
+import { apiFetch, apiUrl } from '../lib/api';
 import { AuthUser, useAppStore } from '../store/useAppStore';
 import { translations } from '../i18n/translations';
 import { AppLogo } from '../components/AppLogo';
@@ -86,7 +86,7 @@ export const LoginPage: React.FC = () => {
         <form
           name="login"
           method="post"
-          action="/api/v1/auth/login"
+          action={apiUrl('/auth/login')}
           autoComplete="on"
           onSubmit={handleSubmit}
           className="space-y-4"

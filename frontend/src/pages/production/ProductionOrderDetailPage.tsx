@@ -2,7 +2,7 @@ import React from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, CheckCircle2, Printer } from 'lucide-react';
-import { apiFetch, printPdfUrl } from '../../lib/api';
+import { apiFetch, apiUrl, printPdfUrl } from '../../lib/api';
 import { StatusBadge, StatusFlowGraphic } from '../../components/StatusBadge';
 import { AccessoryIcon, BottlePreview, CapOptionGraphic, CapSwatchPhoto } from '../../components/BottlePreview';
 
@@ -159,7 +159,7 @@ export const ProductionOrderDetailPage: React.FC = () => {
             <Printer className="w-4 h-4" /> Print Job Sheet
           </button>
           <a
-            href={`/api/v1/production/jobs/${job._id}/pdf`}
+            href={apiUrl(`/production/jobs/${job._id}/pdf`)}
             target="_blank"
             rel="noreferrer"
             className="min-h-[44px] px-3.5 rounded-xl border border-[#E4E7EC] text-gray-700 font-semibold text-sm inline-flex items-center gap-1.5"

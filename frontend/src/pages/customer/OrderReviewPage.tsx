@@ -2,7 +2,7 @@ import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Copy, Edit3, Plus, Trash2, Bookmark, FileDown, AlertTriangle } from 'lucide-react';
-import { apiFetch, formatINR } from '../../lib/api';
+import { apiFetch, apiUrl, formatINR } from '../../lib/api';
 import { useAppStore } from '../../store/useAppStore';
 import { translations } from '../../i18n/translations';
 import { AccessoryIcon, BottlePreview, PackCartonGraphic } from '../../components/BottlePreview';
@@ -137,7 +137,7 @@ export const OrderReviewPage: React.FC = () => {
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
           <a
-            href={`/api/v1/orders/${submittedOrder._id}/pdf`}
+            href={apiUrl(`/orders/${submittedOrder._id}/pdf`)}
             target="_blank"
             rel="noreferrer"
             className="min-h-[48px] px-4 rounded-xl border border-[#E4E7EC] bg-white font-semibold text-sm flex items-center justify-center gap-2"

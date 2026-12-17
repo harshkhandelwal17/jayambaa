@@ -18,7 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { keepPreviousData } from '@tanstack/react-query';
-import { apiFetch, formatINR } from '../../lib/api';
+import { apiFetch, apiUrl, formatINR } from '../../lib/api';
 import {
   AccessoryIcon,
   BottlePreview,
@@ -546,7 +546,7 @@ export const AdminProductsPage: React.FC = () => {
             <Plus className="w-4 h-4" /> Add Product
           </button>
           <a
-            href="/api/v1/admin/products/export/csv"
+            href={apiUrl('/admin/products/export/csv')}
             className="min-h-[42px] px-3.5 rounded-xl border border-[#E4E7EC] bg-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5"
           >
             <FileDown className="w-4 h-4" /> Export CSV

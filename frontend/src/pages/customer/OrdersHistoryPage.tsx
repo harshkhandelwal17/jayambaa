@@ -2,7 +2,7 @@ import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { FileDown, RotateCcw, ChevronRight } from 'lucide-react';
-import { apiFetch, formatINR } from '../../lib/api';
+import { apiFetch, apiUrl, formatINR } from '../../lib/api';
 import { StatusBadge, StatusFlowGraphic } from '../../components/StatusBadge';
 import { BottlePreview } from '../../components/BottlePreview';
 
@@ -136,7 +136,7 @@ export const OrdersHistoryPage: React.FC = () => {
                     Repeat Order
                   </button>
                   <a
-                    href={`/api/v1/orders/${order._id}/pdf`}
+                    href={apiUrl(`/orders/${order._id}/pdf`)}
                     target="_blank"
                     rel="noreferrer"
                     className="min-h-[42px] px-3 rounded-xl border border-[#E4E7EC] bg-white text-xs font-semibold inline-flex items-center gap-1.5"

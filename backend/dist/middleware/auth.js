@@ -38,10 +38,11 @@ function generateRefreshToken() {
     return crypto_1.default.randomBytes(48).toString('hex');
 }
 function cookieOptions(maxAgeMs) {
+    const isProdHttps = env_1.env.COOKIE_SECURE || env_1.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
     return {
         httpOnly: true,
-        secure: env_1.env.COOKIE_SECURE || env_1.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL),
-        sameSite: 'lax',
+        secure: isProdHttps,
+        sameSite: (isProdHttps ? 'none' : 'lax'),
         path: '/',
         maxAge: maxAgeMs,
         ...(env_1.env.COOKIE_DOMAIN ? { domain: env_1.env.COOKIE_DOMAIN } : {}),
@@ -52,10 +53,11 @@ function setAuthCookies(res, accessToken, refreshToken, refreshDays) {
     res.cookie(exports.REFRESH_COOKIE_NAME, refreshToken, cookieOptions(refreshDays * 24 * 60 * 60 * 1000));
 }
 function clearAuthCookies(res) {
+    const isProdHttps = env_1.env.COOKIE_SECURE || env_1.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
     const base = {
         httpOnly: true,
-        secure: env_1.env.COOKIE_SECURE || env_1.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL),
-        sameSite: 'lax',
+        secure: isProdHttps,
+        sameSite: (isProdHttps ? 'none' : 'lax'),
         path: '/',
         ...(env_1.env.COOKIE_DOMAIN ? { domain: env_1.env.COOKIE_DOMAIN } : {}),
     };

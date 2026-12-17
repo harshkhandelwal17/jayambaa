@@ -45,10 +45,11 @@ export function generateRefreshToken(): string {
 }
 
 export function cookieOptions(maxAgeMs: number) {
+  const isProdHttps = env.COOKIE_SECURE || env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
   return {
     httpOnly: true,
-    secure: env.COOKIE_SECURE || env.NODE_ENV === 'production' || Boolean(process.env.VERCEL),
-    sameSite: 'lax' as const,
+    secure: isProdHttps,
+    sameSite: (isProdHttps ? 'none' : 'lax') as 'none' | 'lax',
     path: '/',
     maxAge: maxAgeMs,
     ...(env.COOKIE_DOMAIN ? { domain: env.COOKIE_DOMAIN } : {}),
@@ -61,10 +62,11 @@ export function setAuthCookies(res: Response, accessToken: string, refreshToken:
 }
 
 export function clearAuthCookies(res: Response): void {
+  const isProdHttps = env.COOKIE_SECURE || env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
   const base = {
     httpOnly: true,
-    secure: env.COOKIE_SECURE || env.NODE_ENV === 'production' || Boolean(process.env.VERCEL),
-    sameSite: 'lax' as const,
+    secure: isProdHttps,
+    sameSite: (isProdHttps ? 'none' : 'lax') as 'none' | 'lax',
     path: '/',
     ...(env.COOKIE_DOMAIN ? { domain: env.COOKIE_DOMAIN } : {}),
   };

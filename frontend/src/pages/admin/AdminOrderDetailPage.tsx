@@ -17,7 +17,7 @@ import {
   Search,
   Trash2,
 } from 'lucide-react';
-import { apiFetch, formatINR, printPdfUrl } from '../../lib/api';
+import { apiFetch, apiUrl, formatINR, printPdfUrl } from '../../lib/api';
 import { StatusBadge, StatusFlowGraphic } from '../../components/StatusBadge';
 import {
   AccessoryIcon,
@@ -336,7 +336,7 @@ export const AdminOrderDetailPage: React.FC = () => {
             </a>
           )}
           <a
-            href={`/api/v1/admin/orders/${order._id}/pdf?type=CONFIRMED_ORDER`}
+            href={apiUrl(`/admin/orders/${order._id}/pdf?type=CONFIRMED_ORDER`)}
             target="_blank"
             rel="noreferrer"
             className="min-h-[40px] px-3 rounded-xl border border-[#E4E7EC] bg-white hover:bg-gray-50 text-xs font-semibold inline-flex items-center gap-1"

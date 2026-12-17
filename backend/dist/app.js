@@ -10,6 +10,7 @@ const cors_1 = __importDefault(require("cors"));
 const helmet_1 = __importDefault(require("helmet"));
 const cookie_parser_1 = __importDefault(require("cookie-parser"));
 const env_1 = require("./config/env");
+const db_1 = require("./config/db");
 const errorAndValidation_1 = require("./middleware/errorAndValidation");
 const authRoutes_1 = __importDefault(require("./routes/authRoutes"));
 const catalogueRoutes_1 = __importDefault(require("./routes/catalogueRoutes"));
@@ -54,6 +55,21 @@ function createApp() {
     // Serve local fallback uploaded assets and catalogue static assets if present
     app.use('/uploads', express_1.default.static(path_1.default.resolve(process.cwd(), 'uploads')));
     app.use('/assets', express_1.default.static(path_1.default.resolve(process.cwd(), 'public/assets')));
+    // Ensure MongoDB connection on serverless environments before hitting API routes
+    app.use('/api/v1', async (req, _res, next) => {
+        if (req.path === '/health')
+            return next();
+        try {
+            await (0, db_1.connectDB)();
+            return next();
+        }
+        catch (err) {
+            return next(err);
+        }
+    });
+    app.get('/', (_req, res) => {
+        res.json({ success: true, service: 'amba-plastolite-api', health: '/api/v1/health' });
+    });
     app.get('/api/v1/health', (_req, res) => {
         res.json({ success: true, service: 'amba-plastolite-api', status: 'ok', timestamp: new Date().toISOString() });
     });
@@ -68,4 +84,5 @@ function createApp() {
     app.use(errorAndValidation_1.errorHandler);
     return app;
 }
+exports.default = createApp();
 //# sourceMappingURL=app.js.map
