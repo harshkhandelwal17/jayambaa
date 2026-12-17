@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <rect width="128" height="128" rx="24" fill="#287A38"/>
+  <circle cx="48" cy="46" r="18" fill="#ffffff" opacity="0.95"/>
+  <circle cx="80" cy="46" r="18" fill="#F58220"/>
+  <circle cx="48" cy="80" r="18" fill="#52AE32"/>
+  <circle cx="80" cy="80" r="18" fill="#ffffff" opacity="0.95"/>
+  <text x="64" y="72" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="800" font-size="34" fill="#185A2A">a</text>
+</svg>

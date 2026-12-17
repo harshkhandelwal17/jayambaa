@@ -1,0 +1,59 @@
+"use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.createApp = createApp;
+const path_1 = __importDefault(require("path"));
+const express_1 = __importDefault(require("express"));
+const cors_1 = __importDefault(require("cors"));
+const helmet_1 = __importDefault(require("helmet"));
+const cookie_parser_1 = __importDefault(require("cookie-parser"));
+const env_1 = require("./config/env");
+const errorAndValidation_1 = require("./middleware/errorAndValidation");
+const authRoutes_1 = __importDefault(require("./routes/authRoutes"));
+const catalogueRoutes_1 = __importDefault(require("./routes/catalogueRoutes"));
+const draftRoutes_1 = __importDefault(require("./routes/draftRoutes"));
+const orderRoutes_1 = __importDefault(require("./routes/orderRoutes"));
+const templateRoutes_1 = __importDefault(require("./routes/templateRoutes"));
+const adminRoutes_1 = __importDefault(require("./routes/adminRoutes"));
+const productionRoutes_1 = __importDefault(require("./routes/productionRoutes"));
+const openApiSpec_1 = __importDefault(require("./routes/openApiSpec"));
+function createApp() {
+    const app = (0, express_1.default)();
+    app.set('trust proxy', 1);
+    app.use((0, helmet_1.default)({
+        crossOriginResourcePolicy: { policy: 'cross-origin' },
+    }));
+    const origins = env_1.env.APP_ORIGIN.split(',').map((s) => s.trim());
+    app.use((0, cors_1.default)({
+        origin: (origin, callback) => {
+            if (!origin || origins.includes(origin) || env_1.env.NODE_ENV === 'test') {
+                return callback(null, true);
+            }
+            return callback(new Error('Not allowed by CORS'));
+        },
+        credentials: true,
+    }));
+    app.use(express_1.default.json({ limit: '2mb' }));
+    app.use(express_1.default.urlencoded({ extended: true, limit: '2mb' }));
+    app.use((0, cookie_parser_1.default)());
+    app.use(errorAndValidation_1.sanitizeBodyMiddleware);
+    // Serve local fallback uploaded assets and catalogue static assets if present
+    app.use('/uploads', express_1.default.static(path_1.default.resolve(process.cwd(), 'uploads')));
+    app.use('/assets', express_1.default.static(path_1.default.resolve(process.cwd(), 'public/assets')));
+    app.get('/api/v1/health', (_req, res) => {
+        res.json({ success: true, service: 'amba-plastolite-api', status: 'ok', timestamp: new Date().toISOString() });
+    });
+    app.use('/api/v1/auth', authRoutes_1.default);
+    app.use('/api/v1/catalogue', catalogueRoutes_1.default);
+    app.use('/api/v1/draft', draftRoutes_1.default);
+    app.use('/api/v1/orders', orderRoutes_1.default);
+    app.use('/api/v1/templates', templateRoutes_1.default);
+    app.use('/api/v1/admin', adminRoutes_1.default);
+    app.use('/api/v1/production', productionRoutes_1.default);
+    app.use('/api/v1', openApiSpec_1.default);
+    app.use(errorAndValidation_1.errorHandler);
+    return app;
+}
+//# sourceMappingURL=app.js.map

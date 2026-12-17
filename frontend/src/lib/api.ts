@@ -1,0 +1,108 @@
+export class ApiError extends Error {
+  status: number;
+  code: string;
+  details?: unknown;
+
+  constructor(message: string, status: number, code = 'ERROR', details?: unknown) {
+    super(message);
+    this.status = status;
+    this.code = code;
+    this.details = details;
+  }
+}
+
+const API_BASE = import.meta.env.VITE_API_BASE || '/api/v1';
+
+let refreshingPromise: Promise<boolean> | null = null;
+
+async function attemptRefresh(): Promise<boolean> {
+  if (!refreshingPromise) {
+    refreshingPromise = fetch(`${API_BASE}/auth/refresh`, {
+      method: 'POST',
+      credentials: 'include',
+    })
+      .then((res) => res.ok)
+      .catch(() => false)
+      .finally(() => {
+        refreshingPromise = null;
+      });
+  }
+  return refreshingPromise;
+}
+
+export async function apiFetch<T>(
+  path: string,
+  options: RequestInit & { timeoutMs?: number; skipRefresh?: boolean } = {}
+): Promise<T> {
+  const { timeoutMs = 15000, skipRefresh = false, headers, body, ...rest } = options;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  const isFormData = body instanceof FormData;
+  const mergedHeaders: HeadersInit = {
+    ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
+    ...headers,
+  };
+
+  try {
+    let response = await fetch(`${API_BASE}${path}`, {
+      ...rest,
+      body,
+      headers: mergedHeaders,
+      credentials: 'include',
+      signal: controller.signal,
+    });
+
+    if (response.status === 401 && !skipRefresh && !path.startsWith('/auth/login') && !path.startsWith('/auth/refresh')) {
+      const refreshed = await attemptRefresh();
+      if (refreshed) {
+        response = await fetch(`${API_BASE}${path}`, {
+          ...rest,
+          body,
+          headers: mergedHeaders,
+          credentials: 'include',
+        });
+      }
+    }
+
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new ApiError(
+        data?.message || `Request failed (${response.status})`,
+        response.status,
+        data?.code || 'API_ERROR',
+        data?.details
+      );
+    }
+
+    return data as T;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export function formatINR(paise?: number): string {
+  if (typeof paise !== 'number') return '';
+  return `₹${(paise / 100).toFixed(2)}`;
+}
+
+export function printPdfUrl(pdfUrl: string): void {
+  const iframe = document.createElement('iframe');
+  iframe.style.position = 'fixed';
+  iframe.style.right = '0';
+  iframe.style.bottom = '0';
+  iframe.style.width = '0';
+  iframe.style.height = '0';
+  iframe.style.border = '0';
+  iframe.src = pdfUrl;
+  iframe.onload = () => {
+    try {
+      iframe.contentWindow?.focus();
+      iframe.contentWindow?.print();
+    } catch {
+      window.open(pdfUrl, '_blank', 'noreferrer');
+    }
+    setTimeout(() => iframe.remove(), 60_000);
+  };
+  document.body.appendChild(iframe);
+}

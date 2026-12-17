@@ -1,0 +1,557 @@
+import React from 'react';
+import { useNavigate } from 'react-router-dom';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Edit3, IndianRupee, KeyRound, Plus, Search, ShoppingBag } from 'lucide-react';
+import { apiFetch, formatINR } from '../../lib/api';
+import { RupeeInput } from '../../components/RupeeInput';
+
+interface CustomerRow {
+  _id: string;
+  customerCode: string;
+  contactName: string;
+  companyName: string;
+  mobile: string;
+  billingAddress: string;
+  deliveryAddress: string;
+  city: string;
+  state: string;
+  gstNumber?: string;
+  internalNotes?: string;
+  blockedProductIds?: string[];
+  status: 'ACTIVE' | 'DISABLED';
+  pricingMode: string;
+}
+
+export const AdminCustomersPage: React.FC = () => {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [search, setSearch] = React.useState('');
+  const [modalOpen, setModalOpen] = React.useState(false);
+  const [editingCustomer, setEditingCustomer] = React.useState<CustomerRow | null>(null);
+  const [resetId, setResetId] = React.useState<string | null>(null);
+  const [newPassword, setNewPassword] = React.useState('');
+  const [toastMsg, setToastMsg] = React.useState('');
+  const [pricingCustomer, setPricingCustomer] = React.useState<CustomerRow | null>(null);
+  const [pricingProductId, setPricingProductId] = React.useState('');
+  const [pricingVariantKey, setPricingVariantKey] = React.useState('');
+  const [pricingPaise, setPricingPaise] = React.useState(2400);
+
+  const emptyForm = {
+    contactName: '',
+    companyName: '',
+    mobile: '',
+    password: '',
+    billingAddress: '',
+    deliveryAddress: '',
+    city: '',
+    state: 'Madhya Pradesh',
+    gstNumber: '',
+    internalNotes: '',
+    blockedProductIds: [] as string[],
+    pricingMode: 'INHERIT',
+  };
+  const [form, setForm] = React.useState(emptyForm);
+
+  const { data, isLoading } = useQuery({
+    queryKey: ['admin-customers', search],
+    queryFn: () =>
+      apiFetch<{ customers: CustomerRow[] }>(
+        `/admin/customers${search.trim() ? `?search=${encodeURIComponent(search.trim())}` : ''}`
+      ),
+    placeholderData: keepPreviousData,
+  });
+
+  const { data: custPricingData } = useQuery({
+    queryKey: ['customer-pricing', pricingCustomer?._id],
+    queryFn: () =>
+      apiFetch<{
+        pricing: Array<{
+          _id: string;
+          productId: { _id: string; name: string; modelCode: string };
+          variantKey: string;
+          pricePaise: number;
+        }>;
+      }>(`/admin/customers/${pricingCustomer?._id}/pricing`),
+    enabled: Boolean(pricingCustomer),
+  });
+
+  const { data: prodData } = useQuery({
+    queryKey: ['admin-products-for-pricing'],
+    queryFn: () =>
+      apiFetch<{
+        products: Array<{
+          _id: string;
+          name: string;
+          variants: Array<{ variantKey: string; label: string; pricePaise: number }>;
+        }>;
+      }>('/admin/products'),
+    enabled: Boolean(pricingCustomer) || modalOpen,
+  });
+
+  const saveCustomerMutation = useMutation({
+    mutationFn: () => {
+      if (editingCustomer) {
+        const { password: _unusedPwd, ...rest } = form;
+        return apiFetch(`/admin/customers/${editingCustomer._id}`, {
+          method: 'PUT',
+          body: JSON.stringify(rest),
+        });
+      }
+      return apiFetch('/admin/customers', {
+        method: 'POST',
+        body: JSON.stringify(form),
+      });
+    },
+    onSuccess: () => {
+      setModalOpen(false);
+      setEditingCustomer(null);
+      setForm(emptyForm);
+      queryClient.invalidateQueries({ queryKey: ['admin-customers'] });
+    },
+  });
+
+  const toggleStatusMutation = useMutation({
+    mutationFn: (c: CustomerRow) =>
+      apiFetch(`/admin/customers/${c._id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ status: c.status === 'ACTIVE' ? 'DISABLED' : 'ACTIVE' }),
+      }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin-customers'] }),
+  });
+
+  const resetPwdMutation = useMutation({
+    mutationFn: () =>
+      apiFetch(`/admin/customers/${resetId}/reset-password`, {
+        method: 'POST',
+        body: JSON.stringify({ newPassword }),
+      }),
+    onSuccess: () => {
+      setResetId(null);
+      setNewPassword('');
+      setToastMsg('Customer password reset successfully.');
+      setTimeout(() => setToastMsg(''), 3500);
+    },
+  });
+
+  const savePricingMutation = useMutation({
+    mutationFn: () =>
+      apiFetch(`/admin/customers/${pricingCustomer?._id}/pricing`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          entries: [{ productId: pricingProductId, variantKey: pricingVariantKey, pricePaise: pricingPaise }],
+        }),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['customer-pricing', pricingCustomer?._id] });
+      setToastMsg('Custom customer rate updated!');
+      setTimeout(() => setToastMsg(''), 3500);
+    },
+  });
+
+  const openCreate = () => {
+    setEditingCustomer(null);
+    setForm(emptyForm);
+    setModalOpen(true);
+  };
+
+  const openEdit = (c: CustomerRow) => {
+    setEditingCustomer(c);
+    setForm({
+      contactName: c.contactName,
+      companyName: c.companyName,
+      mobile: c.mobile,
+      password: '',
+      billingAddress: c.billingAddress,
+      deliveryAddress: c.deliveryAddress,
+      city: c.city,
+      state: c.state,
+      gstNumber: c.gstNumber || '',
+      internalNotes: c.internalNotes || '',
+      blockedProductIds: c.blockedProductIds || [],
+      pricingMode: c.pricingMode || 'INHERIT',
+    });
+    setModalOpen(true);
+  };
+
+  const customers = data?.customers || [];
+  const selectedPricingProd = prodData?.products.find((p) => p._id === pricingProductId);
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-xl font-bold text-[#17212B]">Customer Accounts</h1>
+        <button
+          type="button"
+          onClick={openCreate}
+          className="min-h-[44px] px-4 rounded-xl bg-[#287A38] text-white font-bold text-sm inline-flex items-center gap-1.5"
+        >
+          <Plus className="w-4 h-4" /> Add Customer
+        </button>
+      </div>
+
+      <div className="bg-white border border-[#E4E7EC] rounded-2xl p-3">
+        <div className="relative">
+          <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search company, contact, mobile, customer ID..."
+            className="w-full min-h-[44px] pl-9 pr-3 rounded-xl border border-[#E4E7EC] text-sm"
+          />
+        </div>
+      </div>
+
+      {toastMsg && (
+        <div className="px-4 py-2.5 rounded-xl bg-[#EDF5EF] border border-[#287A38] text-xs font-bold text-[#185A2A]">
+          {toastMsg}
+        </div>
+      )}
+
+      {isLoading ? (
+        <div className="p-6 text-sm text-gray-500">Loading customers...</div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {customers.map((c) => (
+            <div key={c._id} className="bg-white border border-[#E4E7EC] rounded-2xl p-4 space-y-2">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <span className="text-xs font-bold text-[#287A38]">{c.customerCode}</span>
+                  <h3 className="text-base font-bold text-[#17212B]">{c.companyName}</h3>
+                  <p className="text-xs text-gray-600">
+                    {c.contactName} · {c.mobile} · Pricing: <strong>{c.pricingMode}</strong>
+                  </p>
+                </div>
+                <span
+                  className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                    c.status === 'ACTIVE' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-700'
+                  }`}
+                >
+                  {c.status}
+                </span>
+              </div>
+              <p className="text-xs text-gray-500">
+                {c.deliveryAddress}, {c.city}, {c.state} {c.gstNumber ? `· GST: ${c.gstNumber}` : ''}
+              </p>
+              <div className="flex flex-wrap gap-2 pt-2 border-t border-[#E4E7EC]">
+                {c.status === 'ACTIVE' && (
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/admin/orders/new?customerId=${c._id}`)}
+                    className="min-h-[38px] px-3 rounded-lg bg-[#287A38] text-white text-xs font-bold inline-flex items-center gap-1"
+                  >
+                    <ShoppingBag className="w-3.5 h-3.5" /> + Order
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => openEdit(c)}
+                  className="min-h-[38px] px-3 rounded-lg bg-[#EDF5EF] text-[#185A2A] text-xs font-bold inline-flex items-center gap-1"
+                >
+                  <Edit3 className="w-3.5 h-3.5" /> Edit
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPricingCustomer(c)}
+                  className="min-h-[38px] px-3 rounded-lg border border-[#E4E7EC] text-xs font-semibold inline-flex items-center gap-1"
+                >
+                  <IndianRupee className="w-3.5 h-3.5 text-[#287A38]" /> Custom Rates
+                </button>
+                <button
+                  type="button"
+                  onClick={() => toggleStatusMutation.mutate(c)}
+                  className="min-h-[38px] px-3 rounded-lg border border-[#E4E7EC] text-xs font-semibold"
+                >
+                  {c.status === 'ACTIVE' ? 'Disable' : 'Enable'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setResetId(c._id)}
+                  className="min-h-[38px] px-3 rounded-lg border border-[#E4E7EC] text-xs font-semibold inline-flex items-center gap-1"
+                >
+                  <KeyRound className="w-3.5 h-3.5" /> Password
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Create / Edit Customer Modal */}
+      {modalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-5 space-y-3 my-8">
+            <h2 className="text-lg font-bold text-[#17212B]">
+              {editingCustomer ? `Edit ${editingCustomer.customerCode}` : 'Create Business Customer Account'}
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <input
+                type="text"
+                placeholder="Company Name *"
+                value={form.companyName}
+                onChange={(e) => setForm({ ...form, companyName: e.target.value })}
+                className="min-h-[44px] px-3 rounded-xl border border-[#E4E7EC] text-sm"
+              />
+              <input
+                type="text"
+                placeholder="Contact Person *"
+                value={form.contactName}
+                onChange={(e) => setForm({ ...form, contactName: e.target.value })}
+                className="min-h-[44px] px-3 rounded-xl border border-[#E4E7EC] text-sm"
+              />
+              <input
+                type="text"
+                placeholder="Mobile Number *"
+                value={form.mobile}
+                onChange={(e) => setForm({ ...form, mobile: e.target.value })}
+                className="min-h-[44px] px-3 rounded-xl border border-[#E4E7EC] text-sm"
+              />
+              {!editingCustomer && (
+                <input
+                  type="password"
+                  placeholder="Initial Password (min 6) *"
+                  value={form.password}
+                  onChange={(e) => setForm({ ...form, password: e.target.value })}
+                  className="min-h-[44px] px-3 rounded-xl border border-[#E4E7EC] text-sm"
+                />
+              )}
+              <input
+                type="text"
+                placeholder="City *"
+                value={form.city}
+                onChange={(e) => setForm({ ...form, city: e.target.value })}
+                className="min-h-[44px] px-3 rounded-xl border border-[#E4E7EC] text-sm"
+              />
+              <input
+                type="text"
+                placeholder="State *"
+                value={form.state}
+                onChange={(e) => setForm({ ...form, state: e.target.value })}
+                className="min-h-[44px] px-3 rounded-xl border border-[#E4E7EC] text-sm"
+              />
+            </div>
+            <input
+              type="text"
+              placeholder="Billing Address *"
+              value={form.billingAddress}
+              onChange={(e) => setForm({ ...form, billingAddress: e.target.value })}
+              className="w-full min-h-[44px] px-3 rounded-xl border border-[#E4E7EC] text-sm"
+            />
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold text-gray-500">Delivery Address</span>
+                <button
+                  type="button"
+                  onClick={() => setForm({ ...form, deliveryAddress: form.billingAddress })}
+                  className="text-[11px] font-bold text-[#287A38] hover:underline"
+                >
+                  Copy from Billing
+                </button>
+              </div>
+              <input
+                type="text"
+                placeholder="Delivery Address *"
+                value={form.deliveryAddress}
+                onChange={(e) => setForm({ ...form, deliveryAddress: e.target.value })}
+                className="w-full min-h-[44px] px-3 rounded-xl border border-[#E4E7EC] text-sm"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              <input
+                type="text"
+                placeholder="GST Number (Optional)"
+                value={form.gstNumber}
+                onChange={(e) => setForm({ ...form, gstNumber: e.target.value })}
+                className="min-h-[44px] px-3 rounded-xl border border-[#E4E7EC] text-sm"
+              />
+              <select
+                value={form.pricingMode}
+                onChange={(e) => setForm({ ...form, pricingMode: e.target.value })}
+                className="min-h-[44px] px-3 rounded-xl border border-[#E4E7EC] text-sm"
+              >
+                <option value="INHERIT">Pricing: Inherit Global</option>
+                <option value="HIDDEN">Hidden</option>
+                <option value="CATALOGUE">Catalogue</option>
+                <option value="CUSTOMER_SPECIFIC">Customer Specific</option>
+                <option value="ESTIMATED">Estimated</option>
+              </select>
+            </div>
+            <input
+              type="text"
+              placeholder="Internal Notes (Admin only)"
+              value={form.internalNotes}
+              onChange={(e) => setForm({ ...form, internalNotes: e.target.value })}
+              className="w-full min-h-[44px] px-3 rounded-xl border border-[#E4E7EC] text-sm"
+            />
+            {prodData?.products && prodData.products.length > 0 && (
+              <div className="border border-[#E4E7EC] rounded-xl p-2.5 space-y-1.5">
+                <span className="block text-xs font-bold text-gray-600">
+                  Block Specific Products for This Customer (Optional)
+                </span>
+                <div className="max-h-28 overflow-y-auto grid grid-cols-2 gap-1 text-xs">
+                  {prodData.products.map((p) => {
+                    const blocked = form.blockedProductIds.includes(p._id);
+                    return (
+                      <label key={p._id} className="inline-flex items-center gap-1.5 truncate">
+                        <input
+                          type="checkbox"
+                          checked={blocked}
+                          onChange={(e) => {
+                            const next = e.target.checked
+                              ? [...form.blockedProductIds, p._id]
+                              : form.blockedProductIds.filter((id) => id !== p._id);
+                            setForm({ ...form, blockedProductIds: next });
+                          }}
+                          className="accent-red-600"
+                        />
+                        <span className="truncate">{p.name}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+            {saveCustomerMutation.isError && (
+              <p className="text-xs text-red-600">{(saveCustomerMutation.error as Error).message}</p>
+            )}
+            <div className="grid grid-cols-2 gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                className="min-h-[44px] rounded-xl border border-[#E4E7EC] font-semibold text-sm"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={saveCustomerMutation.isPending}
+                onClick={() => saveCustomerMutation.mutate()}
+                className="min-h-[44px] rounded-xl bg-[#287A38] text-white font-bold text-sm"
+              >
+                {editingCustomer ? 'Save Changes' : 'Create Account'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Customer-Specific Pricing Modal */}
+      {pricingCustomer && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-5 space-y-3">
+            <h2 className="text-base font-bold text-[#17212B]">
+              Custom Rates — {pricingCustomer.companyName}
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <select
+                value={pricingProductId}
+                onChange={(e) => {
+                  const p = prodData?.products.find((x) => x._id === e.target.value);
+                  setPricingProductId(e.target.value);
+                  setPricingVariantKey(p?.variants[0]?.variantKey || '');
+                  setPricingPaise(p?.variants[0]?.pricePaise || 0);
+                }}
+                className="min-h-[42px] px-2.5 rounded-xl border border-[#E4E7EC] text-xs sm:text-sm"
+              >
+                <option value="">Product...</option>
+                {prodData?.products.map((p) => (
+                  <option key={p._id} value={p._id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={pricingVariantKey}
+                disabled={!selectedPricingProd}
+                onChange={(e) => {
+                  const v = selectedPricingProd?.variants.find((x) => x.variantKey === e.target.value);
+                  setPricingVariantKey(e.target.value);
+                  if (v) setPricingPaise(v.pricePaise);
+                }}
+                className="min-h-[42px] px-2.5 rounded-xl border border-[#E4E7EC] text-xs sm:text-sm"
+              >
+                <option value="">Size...</option>
+                {selectedPricingProd?.variants.map((v) => (
+                  <option key={v.variantKey} value={v.variantKey}>
+                    {v.label} ({formatINR(v.pricePaise)})
+                  </option>
+                ))}
+              </select>
+              <div className="relative">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-500">₹</span>
+                <RupeeInput
+                  paise={pricingPaise}
+                  onChangePaise={setPricingPaise}
+                  placeholder="Rate (₹/pc)"
+                  className="w-full min-h-[42px] pl-7 pr-2.5 rounded-xl border border-[#E4E7EC] text-sm font-bold tabular-nums"
+                />
+              </div>
+            </div>
+            <button
+              type="button"
+              disabled={!pricingProductId || !pricingVariantKey || savePricingMutation.isPending}
+              onClick={() => savePricingMutation.mutate()}
+              className="w-full min-h-[42px] rounded-xl bg-[#287A38] text-white text-sm font-bold disabled:opacity-50"
+            >
+              Set Custom Rate ({formatINR(pricingPaise)}/pc)
+            </button>
+
+            <div className="max-h-48 overflow-y-auto divide-y divide-[#E4E7EC] border border-[#E4E7EC] rounded-xl">
+              {(custPricingData?.pricing || []).length === 0 ? (
+                <p className="p-3 text-xs text-gray-500">No custom rates assigned yet.</p>
+              ) : (
+                custPricingData?.pricing.map((row) => (
+                  <div key={row._id} className="p-2.5 flex justify-between text-xs">
+                    <span>
+                      <strong>{row.productId?.name}</strong> ({row.variantKey})
+                    </span>
+                    <strong className="text-[#287A38]">{formatINR(row.pricePaise)}</strong>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setPricingCustomer(null)}
+              className="w-full min-h-[42px] rounded-xl border border-[#E4E7EC] text-sm font-semibold"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      )}
+
+      {resetId && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-5 space-y-3">
+            <h2 className="text-base font-bold text-[#17212B]">Reset Customer Password</h2>
+            <input
+              type="password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              placeholder="New password (min 6 chars)"
+              className="w-full min-h-[44px] px-3 rounded-xl border border-[#E4E7EC] text-sm"
+            />
+            {resetPwdMutation.isError && (
+              <p className="text-xs text-red-600">{(resetPwdMutation.error as Error).message}</p>
+            )}
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => setResetId(null)} className="min-h-[44px] rounded-xl border border-[#E4E7EC] text-sm font-semibold">
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={newPassword.length < 6 || resetPwdMutation.isPending}
+                onClick={() => resetPwdMutation.mutate()}
+                className="min-h-[44px] rounded-xl bg-[#287A38] text-white text-sm font-bold disabled:opacity-50"
+              >
+                {resetPwdMutation.isPending ? 'Saving...' : 'Reset'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

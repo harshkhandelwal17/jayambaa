@@ -1,0 +1,17 @@
+{
+  "name": "Amba Plastolite B2B Ordering",
+  "short_name": "Amba Plastolite",
+  "description": "Official B2B HDPE Bottle & Container Ordering Platform for Amba Plastolite",
+  "theme_color": "#287A38",
+  "background_color": "#F7F8FA",
+  "display": "standalone",
+  "start_url": "/products",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

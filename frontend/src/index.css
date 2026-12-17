@@ -1,0 +1,39 @@
+@import "tailwindcss";
+
+:root {
+  --brand-primary: #287A38;
+  --brand-primary-dark: #185A2A;
+  --brand-accent: #F58220;
+  --brand-bg: #F7F8FA;
+  --brand-surface: #FFFFFF;
+  --brand-text: #17212B;
+  --brand-border: #E4E7EC;
+}
+
+html, body {
+  font-family: 'Inter', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+  background-color: var(--brand-bg);
+  color: var(--brand-text);
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Safe area bottom padding for mobile sticky bars */
+.pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+/* Clean horizontal scrollbar hiding for category tabs */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}

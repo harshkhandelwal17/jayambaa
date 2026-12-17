@@ -1,0 +1,15 @@
+{
+  "name": "amba-plastolite-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Amba Plastolite B2B Ordering & Production Management System (MERN + Tailwind + Cloudinary)",
+  "scripts": {
+    "seed": "npm --prefix backend run seed",
+    "import:catalogue": "npm --prefix backend run import:catalogue",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "build:backend": "npm --prefix backend run build",
+    "build:frontend": "npm --prefix frontend run build",
+    "test:backend": "npm --prefix backend test"
+  }
+}
