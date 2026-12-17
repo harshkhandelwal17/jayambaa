@@ -71,6 +71,7 @@ function preloadRoleAssets(role: AuthUser['role']) {
     queryClient.prefetchQuery({ queryKey: ['categories'], queryFn: () => apiFetch('/catalogue/categories') });
     queryClient.prefetchQuery({ queryKey: ['products-all'], queryFn: () => apiFetch('/catalogue/products') });
     queryClient.prefetchQuery({ queryKey: ['draft'], queryFn: () => apiFetch('/draft') });
+    queryClient.prefetchQuery({ queryKey: ['customer-orders'], queryFn: () => apiFetch('/orders') });
   } else if (role === 'ADMIN') {
     loadAdminDashboard();
     loadAdminOrders();

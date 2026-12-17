@@ -1,6 +1,8 @@
 import { Router } from 'express';
+import mongoose from 'mongoose';
 import multer from 'multer';
 import argon2 from 'argon2';
+import * as XLSX from 'xlsx';
 import { z } from 'zod';
 import { Order } from '../../models/Order';
 import { User } from '../../models/User';
@@ -52,23 +54,57 @@ router.post('/media/upload', upload.single('file'), async (req, res, next) => {
   }
 });
 
-// Operational Reports
+function buildReportsMatch(query: Record<string, unknown>): Record<string, unknown> {
+  const { dateFrom, dateTo, customerId, productId, status, search } = query as Record<string, string | undefined>;
+  const match: Record<string, unknown> = {};
+
+  if (status && status !== 'ALL') {
+    match.status = status;
+  } else if (!status) {
+    match.status = { $ne: 'CANCELLED' };
+  }
+
+  if (customerId && mongoose.isValidObjectId(customerId)) {
+    match.customerId = new mongoose.Types.ObjectId(customerId);
+  }
+
+  if (productId && mongoose.isValidObjectId(productId)) {
+    match['items.productId'] = new mongoose.Types.ObjectId(productId);
+  }
+
+  if (dateFrom || dateTo) {
+    const createdAt: Record<string, Date> = {};
+    if (dateFrom) createdAt.$gte = new Date(dateFrom);
+    if (dateTo) {
+      const end = new Date(dateTo);
+      end.setHours(23, 59, 59, 999);
+      createdAt.$lte = end;
+    }
+    match.createdAt = createdAt;
+  }
+
+  if (search && search.trim()) {
+    const q = search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const rx = new RegExp(q, 'i');
+    match.$or = [
+      { orderNumber: rx },
+      { 'customerSnapshot.companyName': rx },
+      { 'customerSnapshot.contactName': rx },
+      { 'customerSnapshot.customerCode': rx },
+      { 'items.productName': rx },
+    ];
+  }
+
+  return match;
+}
+
+// Operational & Financial Reports
 router.get('/reports', async (req, res, next) => {
   try {
-    const { dateFrom, dateTo } = req.query as { dateFrom?: string; dateTo?: string };
-    const match: Record<string, unknown> = { status: { $ne: 'CANCELLED' } };
-    if (dateFrom || dateTo) {
-      const createdAt: Record<string, Date> = {};
-      if (dateFrom) createdAt.$gte = new Date(dateFrom);
-      if (dateTo) {
-        const end = new Date(dateTo);
-        end.setHours(23, 59, 59, 999);
-        createdAt.$lte = end;
-      }
-      match.createdAt = createdAt;
-    }
+    const match = buildReportsMatch(req.query as Record<string, unknown>);
 
     const [
+      financialAgg,
       dailyOrders,
       customerWise,
       productWise,
@@ -78,7 +114,34 @@ router.get('/reports', async (req, res, next) => {
       pendingOrders,
       productionCompletion,
       frequentConfigs,
+      orderLedger,
     ] = await Promise.all([
+      Order.aggregate([
+        { $match: match },
+        {
+          $group: {
+            _id: null,
+            totalOrders: { $sum: 1 },
+            totalPieces: { $sum: '$totalQuantityPieces' },
+            totalAmountPaise: { $sum: '$totalAmountPaise' },
+            confirmedAmountPaise: {
+              $sum: {
+                $cond: [
+                  { $in: ['$status', ['CONFIRMED', 'RELEASED_TO_PRODUCTION', 'IN_PRODUCTION', 'READY', 'COMPLETED']] },
+                  '$totalAmountPaise',
+                  0,
+                ],
+              },
+            },
+            completedAmountPaise: {
+              $sum: { $cond: [{ $eq: ['$status', 'COMPLETED'] }, '$totalAmountPaise', 0] },
+            },
+            pendingAmountPaise: {
+              $sum: { $cond: [{ $in: ['$status', ['RECEIVED', 'UNDER_REVIEW']] }, '$totalAmountPaise', 0] },
+            },
+          },
+        },
+      ]),
       Order.aggregate([
         { $match: match },
         {
@@ -86,10 +149,11 @@ router.get('/reports', async (req, res, next) => {
             _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
             orders: { $sum: 1 },
             pieces: { $sum: '$totalQuantityPieces' },
+            amountPaise: { $sum: '$totalAmountPaise' },
           },
         },
         { $sort: { _id: -1 } },
-        { $limit: 30 },
+        { $limit: 31 },
       ]),
       Order.aggregate([
         { $match: match },
@@ -97,11 +161,15 @@ router.get('/reports', async (req, res, next) => {
           $group: {
             _id: '$customerSnapshot.customerCode',
             companyName: { $first: '$customerSnapshot.companyName' },
+            contactName: { $first: '$customerSnapshot.contactName' },
+            mobile: { $first: '$customerSnapshot.mobile' },
+            city: { $first: '$customerSnapshot.city' },
             orders: { $sum: 1 },
             pieces: { $sum: '$totalQuantityPieces' },
+            amountPaise: { $sum: '$totalAmountPaise' },
           },
         },
-        { $sort: { pieces: -1 } },
+        { $sort: { amountPaise: -1, pieces: -1 } },
       ]),
       Order.aggregate([
         { $match: match },
@@ -112,6 +180,7 @@ router.get('/reports', async (req, res, next) => {
             modelCode: { $first: '$items.modelCode' },
             pieces: { $sum: '$items.quantityPieces' },
             lines: { $sum: 1 },
+            amountPaise: { $sum: '$items.lineTotalPaise' },
           },
         },
         { $sort: { pieces: -1 } },
@@ -123,6 +192,7 @@ router.get('/reports', async (req, res, next) => {
           $group: {
             _id: '$items.capacityLabel',
             pieces: { $sum: '$items.quantityPieces' },
+            amountPaise: { $sum: '$items.lineTotalPaise' },
           },
         },
         { $sort: { pieces: -1 } },
@@ -152,7 +222,7 @@ router.get('/reports', async (req, res, next) => {
         { $sort: { quantity: -1 } },
       ]),
       Order.find({ status: { $nin: ['COMPLETED', 'CANCELLED'] } })
-        .select('orderNumber customerSnapshot.companyName status totalQuantityPieces priority createdAt')
+        .select('orderNumber customerSnapshot.companyName status totalQuantityPieces totalAmountPaise priority createdAt')
         .sort({ createdAt: -1 })
         .limit(50)
         .lean(),
@@ -173,16 +243,35 @@ router.get('/reports', async (req, res, next) => {
             },
             orders: { $sum: 1 },
             pieces: { $sum: '$items.quantityPieces' },
+            amountPaise: { $sum: '$items.lineTotalPaise' },
           },
         },
         { $sort: { orders: -1 } },
         { $limit: 15 },
       ]),
+      Order.find(match)
+        .select('orderNumber customerSnapshot status priority source totalLines totalQuantityPieces totalAmountPaise pricingModeSnapshot createdAt items.productName items.capacityLabel items.quantityPieces items.lineTotalPaise')
+        .sort({ createdAt: -1 })
+        .limit(100)
+        .lean(),
     ]);
+
+    const fin = financialAgg[0] || {
+      totalOrders: 0,
+      totalPieces: 0,
+      totalAmountPaise: 0,
+      confirmedAmountPaise: 0,
+      completedAmountPaise: 0,
+      pendingAmountPaise: 0,
+    };
 
     res.json({
       success: true,
       reports: {
+        financialSummary: {
+          ...fin,
+          avgOrderValuePaise: fin.totalOrders > 0 ? Math.round(fin.totalAmountPaise / fin.totalOrders) : 0,
+        },
         dailyOrders,
         customerWise,
         productWise,
@@ -192,8 +281,194 @@ router.get('/reports', async (req, res, next) => {
         pendingOrders,
         productionCompletion,
         frequentConfigs,
+        orderLedger,
       },
     });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Structured Multi-Sheet Excel (.xlsx) Export
+router.get('/reports/export.xlsx', async (req, res, next) => {
+  try {
+    const match = buildReportsMatch(req.query as Record<string, unknown>);
+    const { dateFrom, dateTo } = req.query as Record<string, string | undefined>;
+
+    const orders = await Order.find(match).sort({ createdAt: -1 }).limit(2000).lean();
+
+    const toINR = (paise?: number) => Number(((paise || 0) / 100).toFixed(2));
+
+    let totalPieces = 0;
+    let totalAmountPaise = 0;
+    let confirmedAmountPaise = 0;
+    let completedAmountPaise = 0;
+    let pendingAmountPaise = 0;
+
+    const customerMap = new Map<
+      string,
+      { customerCode: string; companyName: string; contactName: string; mobile: string; city: string; orders: number; pieces: number; amountPaise: number }
+    >();
+    const productMap = new Map<string, { productName: string; modelCode: string; pieces: number; amountPaise: number }>();
+    const capMap = new Map<string, number>();
+    const accMap = new Map<string, number>();
+
+    const orderRows: Array<Record<string, unknown>> = [];
+    const itemRows: Array<Record<string, unknown>> = [];
+
+    for (const o of orders) {
+      totalPieces += o.totalQuantityPieces || 0;
+      totalAmountPaise += o.totalAmountPaise || 0;
+      if (['CONFIRMED', 'RELEASED_TO_PRODUCTION', 'IN_PRODUCTION', 'READY', 'COMPLETED'].includes(o.status)) {
+        confirmedAmountPaise += o.totalAmountPaise || 0;
+      }
+      if (o.status === 'COMPLETED') completedAmountPaise += o.totalAmountPaise || 0;
+      if (['RECEIVED', 'UNDER_REVIEW'].includes(o.status)) pendingAmountPaise += o.totalAmountPaise || 0;
+
+      const cCode = o.customerSnapshot.customerCode;
+      const existingCust = customerMap.get(cCode) || {
+        customerCode: cCode,
+        companyName: o.customerSnapshot.companyName,
+        contactName: o.customerSnapshot.contactName,
+        mobile: o.customerSnapshot.mobile,
+        city: o.customerSnapshot.city,
+        orders: 0,
+        pieces: 0,
+        amountPaise: 0,
+      };
+      existingCust.orders += 1;
+      existingCust.pieces += o.totalQuantityPieces || 0;
+      existingCust.amountPaise += o.totalAmountPaise || 0;
+      customerMap.set(cCode, existingCust);
+
+      const dateStr = new Date(o.createdAt).toLocaleDateString('en-IN');
+
+      orderRows.push({
+        'Order No': o.orderNumber,
+        Date: dateStr,
+        'Customer Code': o.customerSnapshot.customerCode,
+        'Company Name': o.customerSnapshot.companyName,
+        'Contact Person': o.customerSnapshot.contactName,
+        Mobile: o.customerSnapshot.mobile,
+        City: o.customerSnapshot.city,
+        State: o.customerSnapshot.state,
+        'GST Number': o.customerSnapshot.gstNumber || '',
+        Status: o.status,
+        Priority: o.priority,
+        Source: o.source,
+        'Total Lines': o.totalLines,
+        'Total Pieces': o.totalQuantityPieces,
+        'Deal Amount (INR)': toINR(o.totalAmountPaise),
+        'Pricing Mode': o.pricingModeSnapshot,
+        'Customer Note': o.customerNote || '',
+        'Production Instructions': o.productionInstructions || '',
+      });
+
+      for (const item of o.items) {
+        const pKey = item.productName;
+        const existingProd = productMap.get(pKey) || {
+          productName: item.productName,
+          modelCode: item.modelCode,
+          pieces: 0,
+          amountPaise: 0,
+        };
+        existingProd.pieces += item.quantityPieces || 0;
+        existingProd.amountPaise += item.lineTotalPaise || 0;
+        productMap.set(pKey, existingProd);
+
+        if (item.capRequired) {
+          const capKey = item.capColourName || 'Standard';
+          capMap.set(capKey, (capMap.get(capKey) || 0) + (item.quantityPieces || 0));
+        }
+
+        for (const acc of item.accessories || []) {
+          accMap.set(acc.label, (accMap.get(acc.label) || 0) + (acc.quantity || 0));
+        }
+
+        itemRows.push({
+          'Order No': o.orderNumber,
+          Date: dateStr,
+          'Customer Code': o.customerSnapshot.customerCode,
+          'Company Name': o.customerSnapshot.companyName,
+          Product: item.productName,
+          'Model Code': item.modelCode,
+          SKU: item.sku,
+          Capacity: item.capacityLabel,
+          'Body Colour': item.bodyColour,
+          'Cap Required': item.capRequired ? 'Yes' : 'No',
+          'Cap Type': item.capTypeName || '-',
+          'Cap Colour': item.capRequired ? item.capColourName || 'Standard' : 'Without Cap',
+          Accessories: (item.accessories || []).map((a) => `${a.label} (${a.quantity})`).join(', ') || 'None',
+          Packing: `${item.packCount} x ${item.piecesPerPack}`,
+          'Qty (Pieces)': item.quantityPieces,
+          'Rate / Pc (INR)': toINR(item.unitPricePaise),
+          'Line Deal Total (INR)': toINR(item.lineTotalPaise),
+          'Order Status': o.status,
+        });
+      }
+    }
+
+    const summaryRows = [
+      { Metric: 'Report Period From', Value: dateFrom || 'Beginning' },
+      { Metric: 'Report Period To', Value: dateTo || 'Latest' },
+      { Metric: 'Total Orders', Value: orders.length },
+      { Metric: 'Total Pieces Ordered', Value: totalPieces },
+      { Metric: 'Total Deal Value (INR)', Value: toINR(totalAmountPaise) },
+      { Metric: 'Confirmed & Active Value (INR)', Value: toINR(confirmedAmountPaise) },
+      { Metric: 'Completed Value (INR)', Value: toINR(completedAmountPaise) },
+      { Metric: 'Pending Review Value (INR)', Value: toINR(pendingAmountPaise) },
+      {
+        Metric: 'Average Order Value (INR)',
+        Value: orders.length > 0 ? toINR(Math.round(totalAmountPaise / orders.length)) : 0,
+      },
+    ];
+
+    const customerSummaryRows = Array.from(customerMap.values())
+      .sort((a, b) => b.amountPaise - a.amountPaise)
+      .map((c) => ({
+        'Customer Code': c.customerCode,
+        'Company Name': c.companyName,
+        'Contact Person': c.contactName,
+        Mobile: c.mobile,
+        City: c.city,
+        'Total Orders': c.orders,
+        'Total Pieces': c.pieces,
+        'Total Deal Value (INR)': toINR(c.amountPaise),
+      }));
+
+    const productRows = Array.from(productMap.values())
+      .sort((a, b) => b.pieces - a.pieces)
+      .map((p) => ({
+        Product: p.productName,
+        'Model Code': p.modelCode,
+        'Total Pieces': p.pieces,
+        'Total Deal Value (INR)': toINR(p.amountPaise),
+      }));
+
+    const capAccRows = [
+      ...Array.from(capMap.entries()).map(([name, qty]) => ({ Type: 'Cap Colour', Name: name, 'Quantity (Pcs)': qty })),
+      ...Array.from(accMap.entries()).map(([name, qty]) => ({ Type: 'Accessory', Name: name, 'Quantity (Pcs)': qty })),
+    ];
+
+    const wb = XLSX.utils.book_new();
+    const appendSheet = (name: string, rows: Array<Record<string, unknown>>) => {
+      const ws = XLSX.utils.json_to_sheet(rows.length > 0 ? rows : [{ Info: 'No records for selected filters' }]);
+      XLSX.utils.book_append_sheet(wb, ws, name);
+    };
+
+    appendSheet('Summary', summaryRows);
+    appendSheet('Customer_Orders', orderRows);
+    appendSheet('Order_Items_Detail', itemRows);
+    appendSheet('Customer_Summary', customerSummaryRows);
+    appendSheet('Product_Demand', productRows);
+    appendSheet('Cap_&_Accessories', capAccRows);
+
+    const buffer = XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }) as Buffer;
+    const fileLabel = `${dateFrom || 'all'}-to-${dateTo || 'latest'}`;
+
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename="amba-plastolite-report-${fileLabel}.xlsx"`);
+    res.send(buffer);
   } catch (err) {
     next(err);
   }

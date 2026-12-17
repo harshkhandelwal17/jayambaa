@@ -10,12 +10,18 @@
   --brand-border: #E4E7EC;
 }
 
-html, body {
+html {
   font-family: 'Inter', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
   background-color: var(--brand-bg);
   color: var(--brand-text);
-  overflow-x: hidden;
   -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  font-family: inherit;
+  background-color: var(--brand-bg);
+  color: var(--brand-text);
+  overflow-x: clip;
 }
 
 /* Safe area bottom padding for mobile sticky bars */

@@ -13,9 +13,9 @@ export const AppLogo: React.FC<{ compact?: boolean }> = ({ compact = false }) =>
       </text>
     </svg>
     {!compact && (
-      <div className="leading-tight">
-        <span className="block text-base font-bold text-[#185A2A] tracking-tight">Amba Plastolite</span>
-        <span className="block text-[11px] text-gray-500 font-medium">HDPE Bottles & Containers</span>
+      <div className="leading-tight min-w-0">
+        <span className="block text-sm sm:text-base font-bold text-[#185A2A] tracking-tight truncate">Amba Plastolite</span>
+        <span className="block text-[10px] sm:text-[11px] text-gray-500 font-medium truncate">HDPE Bottles & Containers</span>
       </div>
     )}
   </div>

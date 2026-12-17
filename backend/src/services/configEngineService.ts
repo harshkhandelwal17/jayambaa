@@ -113,12 +113,21 @@ export async function validateAndBuildOrderLine(
     throw new AppError('Invalid product ID', 400, 'INVALID_PRODUCT_ID');
   }
 
-  const product = await Product.findById(input.productId);
+  const [product, pricingPolicy, capTypeDoc, capColourDoc, secondaryCapColourDoc] = await Promise.all([
+    Product.findById(input.productId).lean(),
+    resolveEffectivePricingPolicy(customer),
+    input.capRequired !== false && input.capTypeId ? CapType.findById(input.capTypeId).lean() : Promise.resolve(null),
+    input.capRequired !== false && input.capColourId ? CapColour.findById(input.capColourId).lean() : Promise.resolve(null),
+    input.capRequired !== false && input.secondaryCapColourId
+      ? CapColour.findById(input.secondaryCapColourId).lean()
+      : Promise.resolve(null),
+  ]);
+
   if (!product) {
     throw new AppError('Product not found', 404, 'PRODUCT_NOT_FOUND');
   }
 
-  const access = isProductAllowedForCustomer(product, customer);
+  const access = isProductAllowedForCustomer(product as unknown as IProduct, customer);
   if (!access.allowed) {
     throw new AppError(access.reason || 'Product unavailable', 403, 'PRODUCT_RESTRICTED');
   }
@@ -147,41 +156,40 @@ export async function validateAndBuildOrderLine(
   }
   const capRequired = input.capRequired !== false;
 
-  let capTypeDoc = null;
   if (capRequired && input.capTypeId) {
-    capTypeDoc = await CapType.findById(input.capTypeId);
     if (
       !capTypeDoc ||
       (product.compatibleCapTypeIds.length > 0 &&
-        !product.compatibleCapTypeIds.some((id) => id.toString() === capTypeDoc!._id.toString()))
+        !product.compatibleCapTypeIds.some((id) => id.toString() === capTypeDoc._id.toString()))
     ) {
       throw new AppError('Selected cap type is not compatible with this product', 400, 'INCOMPATIBLE_CAP_TYPE');
     }
   }
 
-  let capColourDoc = null;
-  let secondaryCapColourDoc = null;
+  let resolvedSecCapDoc = secondaryCapColourDoc;
   if (capRequired) {
     if (!input.capColourId) {
       throw new AppError('Please select a cap colour', 400, 'CAP_COLOUR_REQUIRED');
     }
-    capColourDoc = await CapColour.findById(input.capColourId);
     if (!capColourDoc || !capColourDoc.isActive) {
       throw new AppError('Selected cap colour not found', 400, 'CAP_COLOUR_NOT_FOUND');
     }
     if (
       product.compatibleCapColourIds.length > 0 &&
-      !product.compatibleCapColourIds.some((id) => id.toString() === capColourDoc!._id.toString())
+      !product.compatibleCapColourIds.some((id) => id.toString() === capColourDoc._id.toString())
     ) {
       throw new AppError('Selected cap colour is not compatible with this product', 400, 'INCOMPATIBLE_CAP_COLOUR');
     }
 
     if (product.restrictions?.dualNeck) {
-      const secId = input.secondaryCapColourId || input.capColourId;
-      secondaryCapColourDoc = await CapColour.findById(secId);
-      if (!secondaryCapColourDoc || !secondaryCapColourDoc.isActive) {
+      if (!input.secondaryCapColourId) {
+        resolvedSecCapDoc = capColourDoc;
+      }
+      if (!resolvedSecCapDoc || !resolvedSecCapDoc.isActive) {
         throw new AppError('Secondary neck cap colour is invalid', 400, 'INVALID_SECONDARY_CAP_COLOUR');
       }
+    } else {
+      resolvedSecCapDoc = null;
     }
   }
 
@@ -256,7 +264,6 @@ export async function validateAndBuildOrderLine(
   }
 
   // Resolve unit price (authoritative backend pricing consistent with catalogue display)
-  const pricingPolicy = await resolveEffectivePricingPolicy(customer);
   let baseUnitPricePaise = variant.pricePaise;
   if (customer && pricingPolicy.mode === 'CUSTOMER_SPECIFIC') {
     const customPrice = await CustomerPricing.findOne({
@@ -300,9 +307,9 @@ export async function validateAndBuildOrderLine(
     capColourName: capColourDoc?.name || '',
     capColourHex: capColourDoc?.hex || '',
     capColourImage: capColourDoc?.imageUrl || '',
-    secondaryCapColourId: secondaryCapColourDoc?._id,
-    secondaryCapColourName: secondaryCapColourDoc?.name || '',
-    secondaryCapColourHex: secondaryCapColourDoc?.hex || '',
+    secondaryCapColourId: resolvedSecCapDoc?._id,
+    secondaryCapColourName: resolvedSecCapDoc?.name || '',
+    secondaryCapColourHex: resolvedSecCapDoc?.hex || '',
     includedComponents: product.includedComponents,
     accessories: builtAccessories,
     quantityMode: input.quantityMode,

@@ -22,42 +22,39 @@ router.get('/dashboard', async (_req, res, next) => {
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
 
-    const [
-      newToday,
-      awaitingReview,
-      confirmed,
-      releasedToProduction,
-      inProduction,
-      completed,
-      pendingOrdersAgg,
-      recentOrders,
-      unreadNotifications,
-    ] = await Promise.all([
-      Order.countDocuments({ createdAt: { $gte: startOfToday } }),
-      Order.countDocuments({ status: { $in: ['RECEIVED', 'UNDER_REVIEW'] } }),
-      Order.countDocuments({ status: 'CONFIRMED' }),
-      Order.countDocuments({ status: 'RELEASED_TO_PRODUCTION' }),
-      Order.countDocuments({ status: 'IN_PRODUCTION' }),
-      Order.countDocuments({ status: 'COMPLETED' }),
+    const [facetResult, recentOrders, unreadNotifications] = await Promise.all([
       Order.aggregate([
-        { $match: { status: { $nin: ['COMPLETED', 'CANCELLED'] } } },
-        { $group: { _id: null, totalQty: { $sum: '$totalQuantityPieces' }, count: { $sum: 1 } } },
+        {
+          $facet: {
+            newToday: [{ $match: { createdAt: { $gte: startOfToday } } }, { $count: 'c' }],
+            awaitingReview: [{ $match: { status: { $in: ['RECEIVED', 'UNDER_REVIEW'] } } }, { $count: 'c' }],
+            confirmed: [{ $match: { status: 'CONFIRMED' } }, { $count: 'c' }],
+            releasedToProduction: [{ $match: { status: 'RELEASED_TO_PRODUCTION' } }, { $count: 'c' }],
+            inProduction: [{ $match: { status: 'IN_PRODUCTION' } }, { $count: 'c' }],
+            completed: [{ $match: { status: 'COMPLETED' } }, { $count: 'c' }],
+            pending: [
+              { $match: { status: { $nin: ['COMPLETED', 'CANCELLED'] } } },
+              { $group: { _id: null, totalQty: { $sum: '$totalQuantityPieces' }, count: { $sum: 1 } } },
+            ],
+          },
+        },
       ]),
       Order.find().sort({ createdAt: -1 }).limit(10).lean(),
       Notification.countDocuments({ targetRole: 'ADMIN', isRead: false }),
     ]);
 
+    const f = facetResult[0] || {};
     res.json({
       success: true,
       stats: {
-        newToday,
-        awaitingReview,
-        confirmed,
-        releasedToProduction,
-        inProduction,
-        completed,
-        pendingQuantitiesPieces: pendingOrdersAgg[0]?.totalQty || 0,
-        pendingOrderCount: pendingOrdersAgg[0]?.count || 0,
+        newToday: f.newToday?.[0]?.c || 0,
+        awaitingReview: f.awaitingReview?.[0]?.c || 0,
+        confirmed: f.confirmed?.[0]?.c || 0,
+        releasedToProduction: f.releasedToProduction?.[0]?.c || 0,
+        inProduction: f.inProduction?.[0]?.c || 0,
+        completed: f.completed?.[0]?.c || 0,
+        pendingQuantitiesPieces: f.pending?.[0]?.totalQty || 0,
+        pendingOrderCount: f.pending?.[0]?.count || 0,
         unreadNotifications,
       },
       recentActivity: recentOrders,
@@ -69,10 +66,12 @@ router.get('/dashboard', async (_req, res, next) => {
 
 router.get('/orders', async (req, res, next) => {
   try {
-    const { status, search, customerId, dateFrom, dateTo } = req.query as Record<string, string | undefined>;
+    const { status, search, customerId, dateFrom, dateTo, sort } = req.query as Record<string, string | undefined>;
     const filter: Record<string, unknown> = {};
 
-    if (status && status !== 'ALL') {
+    if (status === 'ACTIVE') {
+      filter.status = { $nin: ['COMPLETED', 'CANCELLED'] };
+    } else if (status && status !== 'ALL') {
       filter.status = status;
     }
     if (customerId) {
@@ -100,8 +99,48 @@ router.get('/orders', async (req, res, next) => {
       ];
     }
 
-    const orders = await Order.find(filter).sort({ createdAt: -1 }).limit(200).lean();
-    res.json({ success: true, orders });
+    const [ordersRaw, countsAgg] = await Promise.all([
+      Order.find(filter).sort({ createdAt: -1 }).limit(200).lean(),
+      Order.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
+    ]);
+
+    const stageCounts: Record<string, number> = {};
+    let totalAll = 0;
+    let totalActive = 0;
+    for (const row of countsAgg) {
+      stageCounts[row._id] = row.count;
+      totalAll += row.count;
+      if (row._id !== 'COMPLETED' && row._id !== 'CANCELLED') {
+        totalActive += row.count;
+      }
+    }
+    stageCounts.ALL = totalAll;
+    stageCounts.ACTIVE = totalActive;
+
+    const STAGE_PRIORITY: Record<string, number> = {
+      RECEIVED: 1,
+      UNDER_REVIEW: 2,
+      READY: 3,
+      CONFIRMED: 4,
+      RELEASED_TO_PRODUCTION: 5,
+      IN_PRODUCTION: 6,
+      COMPLETED: 7,
+      CANCELLED: 8,
+    };
+
+    const orders =
+      sort === 'oldest'
+        ? [...ordersRaw].reverse()
+        : sort === 'newest'
+        ? ordersRaw
+        : [...ordersRaw].sort((a, b) => {
+            const pa = STAGE_PRIORITY[a.status] ?? 99;
+            const pb = STAGE_PRIORITY[b.status] ?? 99;
+            if (pa !== pb) return pa - pb;
+            return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+          });
+
+    res.json({ success: true, orders, stageCounts });
   } catch (err) {
     next(err);
   }
@@ -170,17 +209,19 @@ router.post('/orders', requirePermission('orders:write'), validateBody(createAdm
     const customer = await Customer.findById(req.body.customerId);
     if (!customer) throw new AppError('Customer not found', 404, 'CUSTOMER_NOT_FOUND');
 
-    const builtItems = [];
-    for (const raw of req.body.items) {
-      const built = await validateAndBuildOrderLine(raw, customer);
-      if (typeof raw.overrideUnitPricePaise === 'number') {
-        built.unitPricePaise = raw.overrideUnitPricePaise;
-        built.lineTotalPaise = raw.overrideUnitPricePaise * built.quantityPieces;
-      }
-      builtItems.push(built);
-    }
-
-    const policy = await resolveEffectivePricingPolicy(customer);
+    const [builtItems, policy] = await Promise.all([
+      Promise.all(
+        req.body.items.map(async (raw: z.infer<typeof adminOrderLineSchema>) => {
+          const built = await validateAndBuildOrderLine(raw, customer);
+          if (typeof raw.overrideUnitPricePaise === 'number') {
+            built.unitPricePaise = raw.overrideUnitPricePaise;
+            built.lineTotalPaise = raw.overrideUnitPricePaise * built.quantityPieces;
+          }
+          return built;
+        })
+      ),
+      resolveEffectivePricingPolicy(customer),
+    ]);
     const totalQuantityPieces = builtItems.reduce((s, i) => s + i.quantityPieces, 0);
     const totalAmountPaise = builtItems.reduce((s, i) => s + i.lineTotalPaise, 0);
 
@@ -275,7 +316,7 @@ router.post('/orders', requirePermission('orders:write'), validateBody(createAdm
           capColourName: item.capColourName,
           secondaryCapColourName: item.secondaryCapColourName,
           includedComponents: item.includedComponents,
-          accessories: item.accessories.map((a) => ({ code: a.code, label: a.label, quantity: a.quantity })),
+          accessories: item.accessories.map((a: { code: string; label: string; quantity: number }) => ({ code: a.code, label: a.label, quantity: a.quantity })),
           packingInfo: `${item.packCount} packs x ${item.piecesPerPack} pcs`,
           targetQuantity: item.quantityPieces,
           completedQuantity: 0,
@@ -338,15 +379,16 @@ router.put('/orders/:id', requirePermission('orders:write'), validateBody(editOr
     }
 
     const customer = await Customer.findById(order.customerId);
-    const builtItems = [];
-    for (const raw of req.body.items) {
-      const built = await validateAndBuildOrderLine(raw, customer);
-      if (typeof raw.overrideUnitPricePaise === 'number') {
-        built.unitPricePaise = raw.overrideUnitPricePaise;
-        built.lineTotalPaise = raw.overrideUnitPricePaise * built.quantityPieces;
-      }
-      builtItems.push(built);
-    }
+    const builtItems = await Promise.all(
+      req.body.items.map(async (raw: z.infer<typeof adminOrderLineSchema>) => {
+        const built = await validateAndBuildOrderLine(raw, customer);
+        if (typeof raw.overrideUnitPricePaise === 'number') {
+          built.unitPricePaise = raw.overrideUnitPricePaise;
+          built.lineTotalPaise = raw.overrideUnitPricePaise * built.quantityPieces;
+        }
+        return built;
+      })
+    );
 
     const diffSummary: string[] = [];
     if (order.items.length !== builtItems.length) {
@@ -439,7 +481,7 @@ router.put('/orders/:id', requirePermission('orders:write'), validateBody(editOr
           capColourName: item.capColourName,
           secondaryCapColourName: item.secondaryCapColourName,
           includedComponents: item.includedComponents,
-          accessories: item.accessories.map((a) => ({ code: a.code, label: a.label, quantity: a.quantity })),
+          accessories: item.accessories.map((a: { code: string; label: string; quantity: number }) => ({ code: a.code, label: a.label, quantity: a.quantity })),
           packingInfo: `${item.packCount} packs x ${item.piecesPerPack} pcs`,
           targetQuantity: item.quantityPieces,
           completedQuantity: 0,
@@ -543,7 +585,7 @@ router.post('/orders/:id/status', requirePermission('orders:write'), validateBod
             capColourName: item.capColourName,
             secondaryCapColourName: item.secondaryCapColourName,
             includedComponents: item.includedComponents,
-            accessories: item.accessories.map((a) => ({ code: a.code, label: a.label, quantity: a.quantity })),
+            accessories: item.accessories.map((a: { code: string; label: string; quantity: number }) => ({ code: a.code, label: a.label, quantity: a.quantity })),
             packingInfo: `${item.packCount} packs x ${item.piecesPerPack} pcs`,
             targetQuantity: item.quantityPieces,
             completedQuantity: 0,

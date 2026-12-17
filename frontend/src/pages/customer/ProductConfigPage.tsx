@@ -148,6 +148,7 @@ export const ProductConfigPage: React.FC = () => {
 
   React.useEffect(() => {
     if (!product) return;
+    if (editLineId && !draftData) return;
     const editItem = editLineId
       ? draftData?.draft?.items?.find((i) => i.lineId === editLineId)
       : undefined;
@@ -194,9 +195,18 @@ export const ProductConfigPage: React.FC = () => {
     return activeVariants.find((v) => v.variantKey === selectedVariantKey) || activeVariants[0];
   }, [activeVariants, selectedVariantKey]);
 
-  const effectiveCapTypeId = capTypeId || product?.compatibleCapTypeIds?.[0]?._id || '';
-  const effectiveCapColourId = capColourId || product?.compatibleCapColourIds?.[0]?._id || '';
-  const effectiveSecondaryCapColourId = secondaryCapColourId || product?.compatibleCapColourIds?.[0]?._id || '';
+  const firstCapTypeId =
+    typeof product?.compatibleCapTypeIds?.[0] === 'string'
+      ? product.compatibleCapTypeIds[0]
+      : product?.compatibleCapTypeIds?.[0]?._id || '';
+  const firstCapColId =
+    typeof product?.compatibleCapColourIds?.[0] === 'string'
+      ? product.compatibleCapColourIds[0]
+      : product?.compatibleCapColourIds?.[0]?._id || '';
+
+  const effectiveCapTypeId = capTypeId || firstCapTypeId;
+  const effectiveCapColourId = capColourId || firstCapColId;
+  const effectiveSecondaryCapColourId = secondaryCapColourId || firstCapColId;
   const effectiveQuantityInput = quantityInput > 0 ? quantityInput : (activeVariant?.minOrderQty || 250);
 
   const handleColourChange = (colour: string) => {
@@ -241,6 +251,24 @@ export const ProductConfigPage: React.FC = () => {
       return changed ? next : prev;
     });
   }, [totalPieces, customAccQtyCodes]);
+
+  // Clear cap-dependent accessories when customer switches to Without Cap
+  React.useEffect(() => {
+    if (capRequired || !product) return;
+    const capOnlyCodes = new Set(product.accessoryRules.filter((a) => a.requiresCap).map((a) => a.code));
+    if (capOnlyCodes.size === 0) return;
+    setSelectedAccessories((prev) => {
+      const next = { ...prev };
+      let changed = false;
+      for (const code of capOnlyCodes) {
+        if (code in next) {
+          delete next[code];
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [capRequired, product]);
 
   const validateQtyClient = (pieces: number, v?: VariantItem) => {
     if (!v) return;
@@ -419,8 +447,8 @@ export const ProductConfigPage: React.FC = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* A. Product Identification & Live 3D Showcase */}
-        <div className="lg:col-span-5 bg-white border border-[#E4E7EC] rounded-2xl p-4 sm:p-5 lg:sticky lg:top-20 shadow-[0_1px_2px_rgba(16,24,40,0.03)]">
-          <div className="relative aspect-[4/3] sm:aspect-square max-h-[300px] sm:max-h-[340px] lg:max-h-[360px] mx-auto w-full rounded-2xl overflow-hidden border border-[#E4E7EC] bg-[#EEF1F5] mb-3">
+        <div className="lg:col-span-5 bg-white border border-[#E4E7EC] rounded-2xl p-3.5 sm:p-5 lg:sticky lg:top-20 shadow-[0_1px_2px_rgba(16,24,40,0.03)]">
+          <div className="relative aspect-[4/3] sm:aspect-square max-h-[210px] sm:max-h-[340px] lg:max-h-[360px] mx-auto w-full rounded-2xl overflow-hidden border border-[#E4E7EC] bg-[#EEF1F5] mb-3">
             <BottlePreview
               imageUrl={exactImageUrl}
               productName={product.name}
@@ -498,8 +526,8 @@ export const ProductConfigPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Live Selection Summary Chips */}
-          <div className="mt-3 flex flex-wrap gap-1.5">
+          {/* Live Selection Summary Chips (Desktop only — mobile already shows live pills on image) */}
+          <div className="hidden lg:flex mt-3 flex-wrap gap-1.5">
             {activeVariant && (
               <span className="px-2.5 py-1 rounded-lg bg-[#EDF5EF] text-[#185A2A] text-xs font-bold">
                 {activeVariant.label}
@@ -597,7 +625,7 @@ export const ProductConfigPage: React.FC = () => {
                   >
                     <CapacityScaleGraphic capacity={v.capacity} unit={v.unit} selected={selected} />
                     <div className="min-w-0">
-                      <span className="block text-sm sm:text-base font-extrabold leading-tight tabular-nums">
+                      <span className="block text-xs sm:text-sm font-extrabold leading-tight tabular-nums">
                         {v.label}
                       </span>
                       <span className={`block text-[11px] font-medium mt-0.5 ${selected ? 'text-white/85' : 'text-gray-500'}`}>
@@ -696,7 +724,9 @@ export const ProductConfigPage: React.FC = () => {
                     {product.restrictions?.dualNeck ? t.primaryNeckCap : t.selectCapColour}
                   </h3>
                   <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
-                    {product.compatibleCapColourIds.map((col) => {
+                    {product.compatibleCapColourIds
+                      .filter((col): col is CapColourItem => typeof col === 'object' && col !== null && Boolean(col._id))
+                      .map((col) => {
                       const selected = effectiveCapColourId === col._id;
                       return (
                         <button
@@ -726,7 +756,9 @@ export const ProductConfigPage: React.FC = () => {
                   <div>
                     <h3 className="text-xs font-bold uppercase tracking-wide text-gray-500 mb-2">{t.secondaryNeckCap}</h3>
                     <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
-                      {product.compatibleCapColourIds.map((col) => {
+                      {product.compatibleCapColourIds
+                        .filter((col): col is CapColourItem => typeof col === 'object' && col !== null && Boolean(col._id))
+                        .map((col) => {
                         const selected = effectiveSecondaryCapColourId === col._id;
                         return (
                           <button
@@ -891,7 +923,7 @@ export const ProductConfigPage: React.FC = () => {
                   setQuantityInput(val);
                   validateQtyClient(quantityMode === 'PACKS' ? val * piecesPerPack : val, activeVariant);
                 }}
-                className="flex-1 min-h-[54px] text-center text-2xl font-extrabold rounded-xl border-2 border-[#E4E7EC] bg-white focus:outline-none focus:border-[#287A38]"
+                className="flex-1 min-w-0 w-full min-h-[54px] text-center text-2xl font-extrabold rounded-xl border-2 border-[#E4E7EC] bg-white focus:outline-none focus:border-[#287A38]"
               />
 
               <button
@@ -1016,13 +1048,13 @@ export const ProductConfigPage: React.FC = () => {
                 : ''}
             </p>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {!editLineId && (
               <button
                 type="button"
                 disabled={addToOrderMutation.isPending || Boolean(qtyError)}
                 onClick={() => addToOrderMutation.mutate(false)}
-                className="min-h-[48px] px-3 sm:px-4 rounded-xl border-2 border-[#287A38] bg-white hover:bg-[#EDF5EF] disabled:opacity-50 text-[#185A2A] font-bold text-xs sm:text-sm"
+                className="min-h-[46px] px-2.5 sm:px-4 rounded-xl border-2 border-[#287A38] bg-white hover:bg-[#EDF5EF] disabled:opacity-50 text-[#185A2A] font-bold text-xs sm:text-sm whitespace-nowrap"
               >
                 {t.addMoreBtn}
               </button>
@@ -1031,7 +1063,7 @@ export const ProductConfigPage: React.FC = () => {
               type="button"
               disabled={addToOrderMutation.isPending || Boolean(qtyError)}
               onClick={() => addToOrderMutation.mutate(true)}
-              className="min-h-[48px] px-4 sm:px-6 rounded-xl bg-[#287A38] hover:bg-[#185A2A] disabled:opacity-50 text-white font-bold text-xs sm:text-base flex items-center gap-1.5 shadow-xs"
+              className="min-h-[46px] px-3.5 sm:px-6 rounded-xl bg-[#287A38] hover:bg-[#185A2A] disabled:opacity-50 text-white font-bold text-xs sm:text-base flex items-center gap-1.5 shadow-xs whitespace-nowrap"
             >
               <ShoppingBag className="w-4 h-4 shrink-0" />
               {addToOrderMutation.isPending ? 'Saving...' : editLineId ? t.updateItem : t.addToOrder}

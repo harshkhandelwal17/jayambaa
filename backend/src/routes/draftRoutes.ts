@@ -97,12 +97,15 @@ router.patch('/note', validateBody(z.object({ orderNote: z.string().max(1000) })
 router.delete('/items/:lineId', async (req, res, next) => {
   try {
     const customer = req.auth!.customer!;
-    const draft = await DraftOrder.findOne({ customerId: customer._id });
+    const [draft, pricingPolicy] = await Promise.all([
+      DraftOrder.findOne({ customerId: customer._id }),
+      resolveEffectivePricingPolicy(customer),
+    ]);
     if (!draft) throw new AppError('Draft basket not found', 404, 'DRAFT_NOT_FOUND');
 
     draft.items = draft.items.filter((i) => i.lineId !== req.params.lineId);
     await draft.save();
-    res.json({ success: true, draft });
+    res.json({ success: true, draft: maskDraftPrices(draft, pricingPolicy.showPrices) });
   } catch (err) {
     next(err);
   }
@@ -111,7 +114,10 @@ router.delete('/items/:lineId', async (req, res, next) => {
 router.post('/items/:lineId/duplicate', async (req, res, next) => {
   try {
     const customer = req.auth!.customer!;
-    const draft = await DraftOrder.findOne({ customerId: customer._id });
+    const [draft, pricingPolicy] = await Promise.all([
+      DraftOrder.findOne({ customerId: customer._id }),
+      resolveEffectivePricingPolicy(customer),
+    ]);
     if (!draft) throw new AppError('Draft basket not found', 404, 'DRAFT_NOT_FOUND');
 
     const source = draft.items.find((i) => i.lineId === req.params.lineId);
@@ -123,7 +129,7 @@ router.post('/items/:lineId/duplicate', async (req, res, next) => {
     };
     draft.items.push(clone);
     await draft.save();
-    res.json({ success: true, draft });
+    res.json({ success: true, draft: maskDraftPrices(draft, pricingPolicy.showPrices) });
   } catch (err) {
     next(err);
   }

@@ -64,29 +64,31 @@ router.post('/', validateBody(submitOrderSchema), async (req, res, next) => {
       throw new AppError('Your order basket is empty. Add at least one product first.', 400, 'EMPTY_BASKET');
     }
 
-    // Authoritative re-validation of every item in draft against latest product rules & permissions
-    const validatedItems = [];
-    for (const item of draft.items) {
-      const rebuilt = await validateAndBuildOrderLine(
-        {
-          lineId: item.lineId,
-          productId: item.productId.toString(),
-          variantKey: item.variantKey,
-          capRequired: item.capRequired,
-          capTypeId: item.capTypeId?.toString(),
-          capColourId: item.capColourId?.toString(),
-          secondaryCapColourId: item.secondaryCapColourId?.toString(),
-          selectedAccessories: item.accessories.map((a) => ({ code: a.code, quantity: a.quantity })),
-          quantityMode: item.quantityMode,
-          quantityValue: item.quantityMode === 'PACKS' ? item.packCount : item.quantityPieces,
-          itemNotes: item.itemNotes,
-        },
-        customer
-      );
-      validatedItems.push(rebuilt);
-    }
+    // Authoritative parallel re-validation of every item in draft against latest product rules & permissions
+    const [validatedItems, pricingPolicy] = await Promise.all([
+      Promise.all(
+        draft.items.map((item) =>
+          validateAndBuildOrderLine(
+            {
+              lineId: item.lineId,
+              productId: item.productId.toString(),
+              variantKey: item.variantKey,
+              capRequired: item.capRequired,
+              capTypeId: item.capTypeId?.toString(),
+              capColourId: item.capColourId?.toString(),
+              secondaryCapColourId: item.secondaryCapColourId?.toString(),
+              selectedAccessories: item.accessories.map((a) => ({ code: a.code, quantity: a.quantity })),
+              quantityMode: item.quantityMode,
+              quantityValue: item.quantityMode === 'PACKS' ? item.packCount : item.quantityPieces,
+              itemNotes: item.itemNotes,
+            },
+            customer
+          )
+        )
+      ),
+      resolveEffectivePricingPolicy(customer),
+    ]);
 
-    const pricingPolicy = await resolveEffectivePricingPolicy(customer);
     const totalQuantityPieces = validatedItems.reduce((sum, i) => sum + i.quantityPieces, 0);
     const totalAmountPaise = validatedItems.reduce((sum, i) => sum + i.lineTotalPaise, 0);
 
@@ -250,52 +252,57 @@ router.post('/:id/repeat', async (req, res, next) => {
     const sourceOrder = await Order.findOne({ _id: req.params.id, customerId: customer._id }).lean();
     if (!sourceOrder) throw new AppError('Source order not found', 404, 'ORDER_NOT_FOUND');
 
-    let draft = await DraftOrder.findOne({ customerId: customer._id });
-    if (!draft) {
-      draft = new DraftOrder({ customerId: customer._id, items: [], orderNote: '' });
-    }
-
-    const validLines = [];
-    const warnings: Array<{ productName: string; variantLabel: string; issue: string; alternatives: string[] }> = [];
-
-    for (const item of sourceOrder.items) {
-      try {
-        const rebuilt = await validateAndBuildOrderLine(
-          {
-            productId: item.productId.toString(),
-            variantKey: item.variantKey,
-            capRequired: item.capRequired,
-            capTypeId: item.capTypeId?.toString(),
-            capColourId: item.capColourId?.toString(),
-            secondaryCapColourId: item.secondaryCapColourId?.toString(),
-            selectedAccessories: item.accessories.map((a) => ({ code: a.code, quantity: a.quantity })),
-            quantityMode: item.quantityMode,
-            quantityValue: item.quantityMode === 'PACKS' ? item.packCount : item.quantityPieces,
-            itemNotes: item.itemNotes,
-          },
-          customer
-        );
-        validLines.push(rebuilt);
-      } catch (err) {
-        const prod = await Product.findById(item.productId).lean();
-        const alternatives: string[] = [];
-        if (prod && !prod.isArchived && prod.isActive) {
-          const access = isProductAllowedForCustomer(
-            prod as unknown as Parameters<typeof isProductAllowedForCustomer>[0],
-            customer
-          );
-          if (access.allowed) {
-            prod.variants.filter((v) => v.isActive).slice(0, 4).forEach((v) => alternatives.push(v.label));
+    const [draftDoc, pricingPolicy, results] = await Promise.all([
+      DraftOrder.findOne({ customerId: customer._id }),
+      resolveEffectivePricingPolicy(customer),
+      Promise.all(
+        sourceOrder.items.map(async (item) => {
+          try {
+            const rebuilt = await validateAndBuildOrderLine(
+              {
+                productId: item.productId.toString(),
+                variantKey: item.variantKey,
+                capRequired: item.capRequired,
+                capTypeId: item.capTypeId?.toString(),
+                capColourId: item.capColourId?.toString(),
+                secondaryCapColourId: item.secondaryCapColourId?.toString(),
+                selectedAccessories: item.accessories.map((a) => ({ code: a.code, quantity: a.quantity })),
+                quantityMode: item.quantityMode,
+                quantityValue: item.quantityMode === 'PACKS' ? item.packCount : item.quantityPieces,
+                itemNotes: item.itemNotes,
+              },
+              customer
+            );
+            return { ok: true as const, line: rebuilt };
+          } catch (err) {
+            const prod = await Product.findById(item.productId).lean();
+            const alternatives: string[] = [];
+            if (prod && !prod.isArchived && prod.isActive) {
+              const access = isProductAllowedForCustomer(
+                prod as unknown as Parameters<typeof isProductAllowedForCustomer>[0],
+                customer
+              );
+              if (access.allowed) {
+                prod.variants.filter((v) => v.isActive).slice(0, 4).forEach((v) => alternatives.push(v.label));
+              }
+            }
+            return {
+              ok: false as const,
+              warning: {
+                productName: item.productName,
+                variantLabel: item.capacityLabel,
+                issue: (err as Error).message,
+                alternatives,
+              },
+            };
           }
-        }
-        warnings.push({
-          productName: item.productName,
-          variantLabel: item.capacityLabel,
-          issue: (err as Error).message,
-          alternatives,
-        });
-      }
-    }
+        })
+      ),
+    ]);
+
+    const draft = draftDoc || new DraftOrder({ customerId: customer._id, items: [], orderNote: '' });
+    const validLines = results.filter((r) => r.ok).map((r) => r.line);
+    const warnings = results.filter((r) => !r.ok).map((r) => r.warning);
 
     if (req.body?.replaceBasket !== false) {
       draft.items = validLines;
@@ -305,11 +312,19 @@ router.post('/:id/repeat', async (req, res, next) => {
     draft.orderNote = sourceOrder.customerNote || '';
     await draft.save();
 
+    const draftObj = draft.toObject();
+    const maskedDraft = pricingPolicy.showPrices
+      ? draftObj
+      : {
+          ...draftObj,
+          items: draftObj.items.map((i) => ({ ...i, unitPricePaise: 0, lineTotalPaise: 0 })),
+        };
+
     res.json({
       success: true,
       loadedCount: validLines.length,
       warnings,
-      draft,
+      draft: maskedDraft,
     });
   } catch (err) {
     next(err);

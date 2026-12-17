@@ -92,24 +92,36 @@ export function formatINR(paise?: number): string {
   return `₹${(paise / 100).toFixed(2)}`;
 }
 
-export function printPdfUrl(pdfPath: string): void {
+export async function printPdfUrl(pdfPath: string): Promise<void> {
   const resolvedUrl = apiUrl(pdfPath);
-  const iframe = document.createElement('iframe');
-  iframe.style.position = 'fixed';
-  iframe.style.right = '0';
-  iframe.style.bottom = '0';
-  iframe.style.width = '0';
-  iframe.style.height = '0';
-  iframe.style.border = '0';
-  iframe.src = resolvedUrl;
-  iframe.onload = () => {
-    try {
-      iframe.contentWindow?.focus();
-      iframe.contentWindow?.print();
-    } catch {
-      window.open(resolvedUrl, '_blank', 'noreferrer');
-    }
-    setTimeout(() => iframe.remove(), 60_000);
-  };
-  document.body.appendChild(iframe);
+  try {
+    const res = await fetch(resolvedUrl, { credentials: 'include' });
+    if (!res.ok) throw new Error(`PDF fetch failed (${res.status})`);
+    const blob = await res.blob();
+    const blobUrl = URL.createObjectURL(blob);
+
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    iframe.src = blobUrl;
+    iframe.onload = () => {
+      try {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+      } catch {
+        window.open(blobUrl, '_blank', 'noreferrer');
+      }
+      setTimeout(() => {
+        iframe.remove();
+        URL.revokeObjectURL(blobUrl);
+      }, 60_000);
+    };
+    document.body.appendChild(iframe);
+  } catch {
+    window.open(resolvedUrl, '_blank', 'noreferrer');
+  }
 }

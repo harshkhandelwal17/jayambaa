@@ -87,34 +87,46 @@ router.get('/products', async (req, res, next) => {
   try {
     const { category, search, sort } = req.query as { category?: string; search?: string; sort?: string };
     const customer = req.auth!.customer;
-    const pricingPolicy = await resolveEffectivePricingPolicy(customer);
 
     const filter: Record<string, unknown> = { isActive: true, isArchived: false };
     if (category && category !== 'all') {
-      const catDoc = await Category.findOne({ slug: category }).lean();
-      if (catDoc) filter.categoryId = catDoc._id;
+      const catDoc = await Category.findOne({ slug: category, isActive: true }).select('_id').lean();
+      if (catDoc) {
+        filter.categoryId = catDoc._id;
+      } else {
+        return res.json({
+          success: true,
+          pricingPolicy: await resolveEffectivePricingPolicy(customer),
+          products: [],
+        });
+      }
     }
 
     if (search && search.trim()) {
-      const q = search.trim();
-      const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const escaped = search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const regex = new RegExp(escaped, 'i');
       filter.$or = [
         { name: regex },
+        { nameHi: regex },
         { modelCode: regex },
-        { subcategory: regex },
-        { 'variants.label': regex },
+        { 'variants.capacityLabel': regex },
       ];
     }
 
     let sortObj: Record<string, 1 | -1> = { sortOrder: 1, name: 1 };
     if (sort === 'name_asc') sortObj = { name: 1 };
-    if (sort === 'name_desc') sortObj = { name: -1 };
+    else if (sort === 'name_desc') sortObj = { name: -1 };
 
-    const rawProducts = await Product.find(filter)
-      .populate('categoryId', 'name nameHi slug')
-      .sort(sortObj)
-      .lean();
+    const [pricingPolicy, rawProducts] = await Promise.all([
+      resolveEffectivePricingPolicy(customer),
+      Product.find(filter)
+        .select('-reviewNotes -excludedComponents -description')
+        .populate('categoryId', 'name nameHi slug')
+        .populate('compatibleCapTypeIds', 'code name nameHi')
+        .populate('compatibleCapColourIds', 'code name nameHi hex imageUrl')
+        .sort(sortObj)
+        .lean(),
+    ]);
 
     const products = rawProducts
       .filter((p) => {

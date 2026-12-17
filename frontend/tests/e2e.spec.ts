@@ -30,7 +30,9 @@ test.describe('Amba Plastolite End-to-End Critical Workflows', () => {
     for (const width of RESPONSIVE_WIDTHS) {
       await page.setViewportSize({ width, height: 800 });
       const overflow = await page.evaluate(
-        () => document.documentElement.scrollWidth > window.innerWidth
+        () =>
+          document.documentElement.scrollWidth > window.innerWidth ||
+          document.body.scrollWidth > window.innerWidth
       );
       expect(overflow, `Horizontal overflow detected at width ${width}px`).toBe(false);
     }
@@ -65,7 +67,7 @@ test.describe('Amba Plastolite End-to-End Critical Workflows', () => {
 
     // Repeat Last Order from Catalogue
     await page.getByRole('link', { name: /Back to Product Catalogue/i }).click();
-    await page.getByRole('button', { name: /Repeat Last Order/i }).click();
+    await page.getByRole('button', { name: /Repeat Last/i }).click();
     await expect(page).toHaveURL(/\/order/);
     await expect(page.getByText('Flair Regular')).toBeVisible();
   });

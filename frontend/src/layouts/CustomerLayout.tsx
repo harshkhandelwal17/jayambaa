@@ -41,8 +41,8 @@ export const CustomerLayout: React.FC = () => {
   return (
     <div className="min-h-screen flex flex-col bg-[#F7F8FA]">
       <header className="sticky top-0 z-30 bg-white border-b border-[#E4E7EC] shadow-[0_1px_2px_rgba(16,24,40,0.03)]">
-        <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-2.5 flex items-center gap-2 sm:gap-4">
-          <Link to="/products" aria-label="Home" className="shrink-0">
+        <div className="max-w-[1440px] mx-auto px-2.5 sm:px-6 lg:px-8 py-2.5 flex items-center gap-2 sm:gap-4">
+          <Link to="/products" aria-label="Home" className="min-w-0 shrink">
             <AppLogo compact={false} />
           </Link>
 
@@ -116,11 +116,11 @@ export const CustomerLayout: React.FC = () => {
 
             <Link
               to="/account"
-              className="min-h-[44px] px-2.5 sm:px-3 rounded-xl border border-[#E4E7EC] bg-white hover:bg-gray-50 text-gray-800 text-sm font-semibold flex items-center gap-1.5 transition-colors"
+              className="hidden sm:flex min-h-[44px] px-3 rounded-xl border border-[#E4E7EC] bg-white hover:bg-gray-50 text-gray-800 text-sm font-semibold items-center gap-1.5 transition-colors"
               aria-label={t.account}
             >
               <User className="w-4 h-4 text-[#185A2A]" />
-              <span className="hidden sm:inline">{t.account}</span>
+              <span>{t.account}</span>
             </Link>
           </div>
         </div>

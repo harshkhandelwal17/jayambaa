@@ -67,18 +67,6 @@ export const OrderReviewPage: React.FC = () => {
     if (data?.draft?.orderNote !== undefined) setOrderNote(data.draft.orderNote);
   }, [data?.draft?.orderNote]);
 
-  // Persist order note to server draft with debounce so accidental refreshes keep the note
-  React.useEffect(() => {
-    if (data?.draft?.orderNote === undefined || orderNote === data.draft.orderNote) return;
-    const timer = setTimeout(() => {
-      apiFetch('/draft/note', {
-        method: 'PATCH',
-        body: JSON.stringify({ orderNote }),
-      }).catch(() => undefined);
-    }, 500);
-    return () => clearTimeout(timer);
-  }, [orderNote, data?.draft?.orderNote]);
-
   const removeMutation = useMutation({
     mutationFn: (lineId: string) => apiFetch(`/draft/items/${lineId}`, { method: 'DELETE' }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['draft'] }),
@@ -121,6 +109,19 @@ export const OrderReviewPage: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['customer-orders'] });
     },
   });
+
+  // Persist order note to server draft with debounce so accidental refreshes keep the note
+  React.useEffect(() => {
+    if (submittedOrder || placeOrderMutation.isPending) return;
+    if (data?.draft?.orderNote === undefined || orderNote === data.draft.orderNote) return;
+    const timer = setTimeout(() => {
+      apiFetch('/draft/note', {
+        method: 'PATCH',
+        body: JSON.stringify({ orderNote }),
+      }).catch(() => undefined);
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [orderNote, data?.draft?.orderNote, submittedOrder, placeOrderMutation.isPending]);
 
   if (submittedOrder) {
     return (

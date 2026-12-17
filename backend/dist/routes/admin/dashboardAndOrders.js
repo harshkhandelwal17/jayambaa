@@ -21,31 +21,38 @@ router.get('/dashboard', async (_req, res, next) => {
     try {
         const startOfToday = new Date();
         startOfToday.setHours(0, 0, 0, 0);
-        const [newToday, awaitingReview, confirmed, releasedToProduction, inProduction, completed, pendingOrdersAgg, recentOrders, unreadNotifications,] = await Promise.all([
-            Order_1.Order.countDocuments({ createdAt: { $gte: startOfToday } }),
-            Order_1.Order.countDocuments({ status: { $in: ['RECEIVED', 'UNDER_REVIEW'] } }),
-            Order_1.Order.countDocuments({ status: 'CONFIRMED' }),
-            Order_1.Order.countDocuments({ status: 'RELEASED_TO_PRODUCTION' }),
-            Order_1.Order.countDocuments({ status: 'IN_PRODUCTION' }),
-            Order_1.Order.countDocuments({ status: 'COMPLETED' }),
+        const [facetResult, recentOrders, unreadNotifications] = await Promise.all([
             Order_1.Order.aggregate([
-                { $match: { status: { $nin: ['COMPLETED', 'CANCELLED'] } } },
-                { $group: { _id: null, totalQty: { $sum: '$totalQuantityPieces' }, count: { $sum: 1 } } },
+                {
+                    $facet: {
+                        newToday: [{ $match: { createdAt: { $gte: startOfToday } } }, { $count: 'c' }],
+                        awaitingReview: [{ $match: { status: { $in: ['RECEIVED', 'UNDER_REVIEW'] } } }, { $count: 'c' }],
+                        confirmed: [{ $match: { status: 'CONFIRMED' } }, { $count: 'c' }],
+                        releasedToProduction: [{ $match: { status: 'RELEASED_TO_PRODUCTION' } }, { $count: 'c' }],
+                        inProduction: [{ $match: { status: 'IN_PRODUCTION' } }, { $count: 'c' }],
+                        completed: [{ $match: { status: 'COMPLETED' } }, { $count: 'c' }],
+                        pending: [
+                            { $match: { status: { $nin: ['COMPLETED', 'CANCELLED'] } } },
+                            { $group: { _id: null, totalQty: { $sum: '$totalQuantityPieces' }, count: { $sum: 1 } } },
+                        ],
+                    },
+                },
             ]),
             Order_1.Order.find().sort({ createdAt: -1 }).limit(10).lean(),
             Notification_1.Notification.countDocuments({ targetRole: 'ADMIN', isRead: false }),
         ]);
+        const f = facetResult[0] || {};
         res.json({
             success: true,
             stats: {
-                newToday,
-                awaitingReview,
-                confirmed,
-                releasedToProduction,
-                inProduction,
-                completed,
-                pendingQuantitiesPieces: pendingOrdersAgg[0]?.totalQty || 0,
-                pendingOrderCount: pendingOrdersAgg[0]?.count || 0,
+                newToday: f.newToday?.[0]?.c || 0,
+                awaitingReview: f.awaitingReview?.[0]?.c || 0,
+                confirmed: f.confirmed?.[0]?.c || 0,
+                releasedToProduction: f.releasedToProduction?.[0]?.c || 0,
+                inProduction: f.inProduction?.[0]?.c || 0,
+                completed: f.completed?.[0]?.c || 0,
+                pendingQuantitiesPieces: f.pending?.[0]?.totalQty || 0,
+                pendingOrderCount: f.pending?.[0]?.count || 0,
                 unreadNotifications,
             },
             recentActivity: recentOrders,
@@ -57,9 +64,12 @@ router.get('/dashboard', async (_req, res, next) => {
 });
 router.get('/orders', async (req, res, next) => {
     try {
-        const { status, search, customerId, dateFrom, dateTo } = req.query;
+        const { status, search, customerId, dateFrom, dateTo, sort } = req.query;
         const filter = {};
-        if (status && status !== 'ALL') {
+        if (status === 'ACTIVE') {
+            filter.status = { $nin: ['COMPLETED', 'CANCELLED'] };
+        }
+        else if (status && status !== 'ALL') {
             filter.status = status;
         }
         if (customerId) {
@@ -87,8 +97,44 @@ router.get('/orders', async (req, res, next) => {
                 { 'items.productName': rx },
             ];
         }
-        const orders = await Order_1.Order.find(filter).sort({ createdAt: -1 }).limit(200).lean();
-        res.json({ success: true, orders });
+        const [ordersRaw, countsAgg] = await Promise.all([
+            Order_1.Order.find(filter).sort({ createdAt: -1 }).limit(200).lean(),
+            Order_1.Order.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
+        ]);
+        const stageCounts = {};
+        let totalAll = 0;
+        let totalActive = 0;
+        for (const row of countsAgg) {
+            stageCounts[row._id] = row.count;
+            totalAll += row.count;
+            if (row._id !== 'COMPLETED' && row._id !== 'CANCELLED') {
+                totalActive += row.count;
+            }
+        }
+        stageCounts.ALL = totalAll;
+        stageCounts.ACTIVE = totalActive;
+        const STAGE_PRIORITY = {
+            RECEIVED: 1,
+            UNDER_REVIEW: 2,
+            READY: 3,
+            CONFIRMED: 4,
+            RELEASED_TO_PRODUCTION: 5,
+            IN_PRODUCTION: 6,
+            COMPLETED: 7,
+            CANCELLED: 8,
+        };
+        const orders = sort === 'oldest'
+            ? [...ordersRaw].reverse()
+            : sort === 'newest'
+                ? ordersRaw
+                : [...ordersRaw].sort((a, b) => {
+                    const pa = STAGE_PRIORITY[a.status] ?? 99;
+                    const pb = STAGE_PRIORITY[b.status] ?? 99;
+                    if (pa !== pb)
+                        return pa - pb;
+                    return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+                });
+        res.json({ success: true, orders, stageCounts });
     }
     catch (err) {
         next(err);
@@ -150,16 +196,17 @@ router.post('/orders', (0, auth_1.requirePermission)('orders:write'), (0, errorA
         const customer = await Customer_1.Customer.findById(req.body.customerId);
         if (!customer)
             throw new errors_1.AppError('Customer not found', 404, 'CUSTOMER_NOT_FOUND');
-        const builtItems = [];
-        for (const raw of req.body.items) {
-            const built = await (0, configEngineService_1.validateAndBuildOrderLine)(raw, customer);
-            if (typeof raw.overrideUnitPricePaise === 'number') {
-                built.unitPricePaise = raw.overrideUnitPricePaise;
-                built.lineTotalPaise = raw.overrideUnitPricePaise * built.quantityPieces;
-            }
-            builtItems.push(built);
-        }
-        const policy = await (0, configEngineService_1.resolveEffectivePricingPolicy)(customer);
+        const [builtItems, policy] = await Promise.all([
+            Promise.all(req.body.items.map(async (raw) => {
+                const built = await (0, configEngineService_1.validateAndBuildOrderLine)(raw, customer);
+                if (typeof raw.overrideUnitPricePaise === 'number') {
+                    built.unitPricePaise = raw.overrideUnitPricePaise;
+                    built.lineTotalPaise = raw.overrideUnitPricePaise * built.quantityPieces;
+                }
+                return built;
+            })),
+            (0, configEngineService_1.resolveEffectivePricingPolicy)(customer),
+        ]);
         const totalQuantityPieces = builtItems.reduce((s, i) => s + i.quantityPieces, 0);
         const totalAmountPaise = builtItems.reduce((s, i) => s + i.lineTotalPaise, 0);
         const year = new Date().getFullYear();
@@ -302,15 +349,14 @@ router.put('/orders/:id', (0, auth_1.requirePermission)('orders:write'), (0, err
             throw new errors_1.AppError('This order was updated by another administrator. Please reload before saving.', 409, 'VERSION_CONFLICT', { currentVersion: order.version });
         }
         const customer = await Customer_1.Customer.findById(order.customerId);
-        const builtItems = [];
-        for (const raw of req.body.items) {
+        const builtItems = await Promise.all(req.body.items.map(async (raw) => {
             const built = await (0, configEngineService_1.validateAndBuildOrderLine)(raw, customer);
             if (typeof raw.overrideUnitPricePaise === 'number') {
                 built.unitPricePaise = raw.overrideUnitPricePaise;
                 built.lineTotalPaise = raw.overrideUnitPricePaise * built.quantityPieces;
             }
-            builtItems.push(built);
-        }
+            return built;
+        }));
         const diffSummary = [];
         if (order.items.length !== builtItems.length) {
             diffSummary.push(`Line count changed from ${order.items.length} to ${builtItems.length}`);

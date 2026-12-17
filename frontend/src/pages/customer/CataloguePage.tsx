@@ -144,35 +144,41 @@ export const CataloguePage: React.FC = () => {
 
   return (
     <div className="space-y-3.5">
-      {/* Compact quick-access actions (3-col mobile, sleek compact row on laptop/desktop) */}
+      {/* Compact quick-access actions (3-col clean stacked on mobile, sleek row on laptop/desktop) */}
       <div className="grid grid-cols-3 lg:flex lg:items-center gap-2 sm:gap-2.5">
         <button
           type="button"
           disabled={!lastOrder || repeatLastMutation.isPending}
           onClick={() => lastOrder && repeatLastMutation.mutate(lastOrder._id)}
-          className="min-h-[48px] px-3 sm:px-4 py-2 rounded-xl bg-[#F58220] hover:bg-[#df7214] text-white active:scale-[0.98] disabled:opacity-45 flex items-center justify-center sm:justify-start gap-2 transition-all shadow-xs lg:shrink-0"
+          className="min-h-[52px] sm:min-h-[48px] px-2 sm:px-4 py-2 rounded-xl bg-[#F58220] hover:bg-[#df7214] text-white active:scale-[0.98] disabled:opacity-45 flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-1 sm:gap-2 transition-all shadow-xs lg:shrink-0"
         >
           <RotateCcw className="w-4 h-4 shrink-0" />
-          <span className="text-xs sm:text-sm font-bold truncate">{t.repeatLastOrder}</span>
+          <span className="text-[11px] sm:text-sm font-bold leading-tight text-center">
+            {lang === 'hi' ? 'पिछला ऑर्डर' : 'Repeat Last'}
+          </span>
         </button>
 
         <button
           type="button"
           onClick={() => setShowFrequent((v) => !v)}
-          className={`min-h-[48px] px-3 sm:px-4 py-2 rounded-xl border active:scale-[0.99] flex items-center justify-center sm:justify-start gap-2 transition-all lg:shrink-0 ${
+          className={`min-h-[52px] sm:min-h-[48px] px-2 sm:px-4 py-2 rounded-xl border active:scale-[0.99] flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-1 sm:gap-2 transition-all lg:shrink-0 ${
             showFrequent ? 'bg-[#EDF5EF] border-[#287A38]' : 'bg-white border-[#E4E7EC] hover:border-[#287A38]'
           }`}
         >
           <Star className="w-4 h-4 text-[#F58220] shrink-0" />
-          <span className="text-xs sm:text-sm font-bold text-[#17212B] truncate">{t.frequentProducts}</span>
+          <span className="text-[11px] sm:text-sm font-bold text-[#17212B] leading-tight text-center">
+            {lang === 'hi' ? 'पसंदीदा' : 'Frequent'}
+          </span>
         </button>
 
         <Link
           to="/orders"
-          className="min-h-[48px] px-3 sm:px-4 py-2 rounded-xl bg-white border border-[#E4E7EC] hover:border-[#287A38] active:scale-[0.99] flex items-center justify-center sm:justify-start gap-2 transition-all lg:shrink-0"
+          className="min-h-[52px] sm:min-h-[48px] px-2 sm:px-4 py-2 rounded-xl bg-white border border-[#E4E7EC] hover:border-[#287A38] active:scale-[0.99] flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-1 sm:gap-2 transition-all lg:shrink-0"
         >
           <History className="w-4 h-4 text-[#17212B] shrink-0" />
-          <span className="text-xs sm:text-sm font-bold text-[#17212B] truncate">{t.previousOrders}</span>
+          <span className="text-[11px] sm:text-sm font-bold text-[#17212B] leading-tight text-center">
+            {lang === 'hi' ? 'मेरे ऑर्डर' : 'My Orders'}
+          </span>
         </Link>
       </div>
 
@@ -214,76 +220,76 @@ export const CataloguePage: React.FC = () => {
         </div>
       )}
 
-      {/* Horizontally scrollable visual category tabs + sort */}
+      {/* Horizontally scrollable visual category tabs + size chips & sort */}
       <div className="space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 flex-1">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+          <button
+            type="button"
+            onClick={() => setSelectedCategory('all')}
+            className={`min-h-[42px] pl-2.5 pr-3.5 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap border inline-flex items-center gap-1.5 shrink-0 transition-colors ${
+              selectedCategory === 'all'
+                ? 'bg-[#287A38] text-white border-[#287A38]'
+                : 'bg-white text-[#17212B] border-[#E4E7EC] hover:bg-gray-50'
+            }`}
+          >
+            <CategoryGraphic slug="all" active={selectedCategory === 'all'} />
+            <span>{t.allProducts}</span>
+          </button>
+          {categories.map((cat) => (
             <button
+              key={cat._id}
               type="button"
-              onClick={() => setSelectedCategory('all')}
-              className={`min-h-[44px] pl-2.5 pr-4 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap border inline-flex items-center gap-2 transition-colors ${
-                selectedCategory === 'all'
+              onClick={() => setSelectedCategory(cat.slug)}
+              className={`min-h-[42px] pl-2.5 pr-3.5 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap border inline-flex items-center gap-1.5 shrink-0 transition-colors ${
+                selectedCategory === cat.slug
                   ? 'bg-[#287A38] text-white border-[#287A38]'
                   : 'bg-white text-[#17212B] border-[#E4E7EC] hover:bg-gray-50'
               }`}
             >
-              <CategoryGraphic slug="all" active={selectedCategory === 'all'} />
-              <span>{t.allProducts}</span>
+              <CategoryGraphic slug={cat.slug} active={selectedCategory === cat.slug} />
+              <span>{lang === 'hi' && cat.nameHi ? cat.nameHi : cat.name}</span>
             </button>
-            {categories.map((cat) => (
+          ))}
+        </div>
+
+        {/* 1-Tap Visual Size Filter Pills + Sort */}
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar flex-1">
+            {[
+              { key: 'ALL', label: lang === 'hi' ? 'सभी साइज़' : 'All Sizes' },
+              { key: 'SMALL', label: '≤ 100 ml' },
+              { key: 'MEDIUM', label: '250–500 ml' },
+              { key: 'LARGE', label: '1 Ltr +' },
+              { key: 'POWDER', label: lang === 'hi' ? 'पाउडर (gm / kg)' : 'Powder (gm/kg)' },
+            ].map((sf) => (
               <button
-                key={cat._id}
+                key={sf.key}
                 type="button"
-                onClick={() => setSelectedCategory(cat.slug)}
-                className={`min-h-[44px] pl-2.5 pr-4 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap border inline-flex items-center gap-2 transition-colors ${
-                  selectedCategory === cat.slug
-                    ? 'bg-[#287A38] text-white border-[#287A38]'
-                    : 'bg-white text-[#17212B] border-[#E4E7EC] hover:bg-gray-50'
+                onClick={() => setSizeFilter(sf.key as typeof sizeFilter)}
+                className={`min-h-[36px] px-3 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap shrink-0 border transition-colors ${
+                  sizeFilter === sf.key
+                    ? 'bg-[#EDF5EF] border-[#287A38] text-[#185A2A]'
+                    : 'bg-white border-[#E4E7EC] text-gray-600 hover:border-[#287A38]/50'
                 }`}
               >
-                <CategoryGraphic slug={cat.slug} active={selectedCategory === cat.slug} />
-                <span>{lang === 'hi' && cat.nameHi ? cat.nameHi : cat.name}</span>
+                {sf.label}
               </button>
             ))}
           </div>
 
           <div className="shrink-0 flex items-center gap-1">
-            <ArrowUpDown className="w-4 h-4 text-gray-400 hidden sm:block" />
+            <ArrowUpDown className="w-3.5 h-3.5 text-gray-400 hidden sm:block" />
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
               aria-label="Sort products"
-              className="min-h-[44px] px-2.5 rounded-xl border border-[#E4E7EC] bg-white text-xs sm:text-sm font-semibold text-[#17212B]"
+              className="min-h-[36px] px-2 rounded-lg border border-[#E4E7EC] bg-white text-xs font-semibold text-[#17212B]"
             >
-              <option value="default">Default</option>
+              <option value="default">Sort</option>
               <option value="name_asc">A–Z</option>
               <option value="name_desc">Z–A</option>
             </select>
           </div>
-        </div>
-
-        {/* 1-Tap Visual Size Filter Pills (zero typing required) */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-          {[
-            { key: 'ALL', label: lang === 'hi' ? 'सभी साइज़' : 'All Sizes' },
-            { key: 'SMALL', label: '≤ 100 ml' },
-            { key: 'MEDIUM', label: '250–500 ml' },
-            { key: 'LARGE', label: '1 Ltr +' },
-            { key: 'POWDER', label: lang === 'hi' ? 'पाउडर (gm / kg)' : 'Powder (gm/kg)' },
-          ].map((sf) => (
-            <button
-              key={sf.key}
-              type="button"
-              onClick={() => setSizeFilter(sf.key as typeof sizeFilter)}
-              className={`min-h-[34px] px-3 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap border transition-colors ${
-                sizeFilter === sf.key
-                  ? 'bg-[#EDF5EF] border-[#287A38] text-[#185A2A]'
-                  : 'bg-white border-[#E4E7EC] text-gray-600 hover:border-[#287A38]/50'
-              }`}
-            >
-              {sf.label}
-            </button>
-          ))}
         </div>
       </div>
 

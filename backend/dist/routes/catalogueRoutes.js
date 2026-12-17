@@ -82,33 +82,45 @@ router.get('/products', async (req, res, next) => {
     try {
         const { category, search, sort } = req.query;
         const customer = req.auth.customer;
-        const pricingPolicy = await (0, configEngineService_1.resolveEffectivePricingPolicy)(customer);
         const filter = { isActive: true, isArchived: false };
         if (category && category !== 'all') {
-            const catDoc = await Category_1.Category.findOne({ slug: category }).lean();
-            if (catDoc)
+            const catDoc = await Category_1.Category.findOne({ slug: category, isActive: true }).select('_id').lean();
+            if (catDoc) {
                 filter.categoryId = catDoc._id;
+            }
+            else {
+                return res.json({
+                    success: true,
+                    pricingPolicy: await (0, configEngineService_1.resolveEffectivePricingPolicy)(customer),
+                    products: [],
+                });
+            }
         }
         if (search && search.trim()) {
-            const q = search.trim();
-            const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const escaped = search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
             const regex = new RegExp(escaped, 'i');
             filter.$or = [
                 { name: regex },
+                { nameHi: regex },
                 { modelCode: regex },
-                { subcategory: regex },
-                { 'variants.label': regex },
+                { 'variants.capacityLabel': regex },
             ];
         }
         let sortObj = { sortOrder: 1, name: 1 };
         if (sort === 'name_asc')
             sortObj = { name: 1 };
-        if (sort === 'name_desc')
+        else if (sort === 'name_desc')
             sortObj = { name: -1 };
-        const rawProducts = await Product_1.Product.find(filter)
-            .populate('categoryId', 'name nameHi slug')
-            .sort(sortObj)
-            .lean();
+        const [pricingPolicy, rawProducts] = await Promise.all([
+            (0, configEngineService_1.resolveEffectivePricingPolicy)(customer),
+            Product_1.Product.find(filter)
+                .select('-reviewNotes -excludedComponents -description')
+                .populate('categoryId', 'name nameHi slug')
+                .populate('compatibleCapTypeIds', 'code name nameHi')
+                .populate('compatibleCapColourIds', 'code name nameHi hex imageUrl')
+                .sort(sortObj)
+                .lean(),
+        ]);
         const products = rawProducts
             .filter((p) => {
             if (req.auth.user.role !== 'CUSTOMER')

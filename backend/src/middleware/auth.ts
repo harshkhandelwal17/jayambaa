@@ -99,12 +99,14 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
       return next(new AppError('Session expired', 401, 'TOKEN_EXPIRED'));
     }
 
-    const user = await User.findById(payload.sub);
+    const user = await User.findById(payload.sub)
+      .select('identifier name email mobile role permissions customerId isActive passwordChangedAt')
+      .lean();
     if (!user || !user.isActive) {
       return next(new AppError('Account disabled or not found', 401, 'ACCOUNT_DISABLED'));
     }
 
-    if (user.passwordChangedAt && (payload.pwdAt || 0) < user.passwordChangedAt.getTime()) {
+    if (user.passwordChangedAt && (payload.pwdAt || 0) < new Date(user.passwordChangedAt).getTime()) {
       return next(new AppError('Credentials updated, please log in again', 401, 'CREDENTIALS_CHANGED'));
     }
 
@@ -113,13 +115,13 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
       if (!user.customerId) {
         return next(new AppError('Customer profile not linked', 403, 'CUSTOMER_UNLINKED'));
       }
-      customer = await Customer.findById(user.customerId);
+      customer = (await Customer.findById(user.customerId).lean()) as unknown as ICustomer | null;
       if (!customer || customer.status !== 'ACTIVE') {
         return next(new AppError('Customer account is disabled', 403, 'CUSTOMER_DISABLED'));
       }
     }
 
-    req.auth = { user, customer };
+    req.auth = { user: user as unknown as IUser, customer };
     next();
   } catch (err) {
     next(err);

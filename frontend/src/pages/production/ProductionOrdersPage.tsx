@@ -63,10 +63,12 @@ interface ConsolidatedRow {
 export const ProductionOrdersPage: React.FC = () => {
   const queryClient = useQueryClient();
   const [tab, setTab] = React.useState<'orders' | 'consolidated'>('orders');
+  const [jobFilter, setJobFilter] = React.useState<'ACTIVE' | 'ACK' | 'RUNNING' | 'COMPLETED'>('ACTIVE');
 
   const { data: jobsData, isLoading } = useQuery({
     queryKey: ['production-jobs'],
     queryFn: () => apiFetch<{ jobs: ProductionJobRow[] }>('/production/jobs'),
+    refetchInterval: 30000,
   });
 
   const { data: consData } = useQuery({
@@ -106,6 +108,19 @@ export const ProductionOrdersPage: React.FC = () => {
     },
   });
 
+  const allJobs = jobsData?.jobs || [];
+  const activeCount = allJobs.filter((j) => j.status !== 'COMPLETED').length;
+  const ackCount = allJobs.filter((j) => !j.acknowledgedAt && j.status !== 'COMPLETED').length;
+  const runningCount = allJobs.filter((j) => j.status === 'IN_PROGRESS' || j.status === 'PARTIAL').length;
+  const completedCount = allJobs.filter((j) => j.status === 'COMPLETED').length;
+
+  const filteredJobs = allJobs.filter((j) => {
+    if (jobFilter === 'ACTIVE') return j.status !== 'COMPLETED';
+    if (jobFilter === 'ACK') return !j.acknowledgedAt && j.status !== 'COMPLETED';
+    if (jobFilter === 'RUNNING') return j.status === 'IN_PROGRESS' || j.status === 'PARTIAL';
+    return j.status === 'COMPLETED';
+  });
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -132,6 +147,36 @@ export const ProductionOrdersPage: React.FC = () => {
         </div>
       </div>
 
+      {(ackMutation.isError || quickProgressMutation.isError) && (
+        <div className="px-4 py-2.5 rounded-xl bg-red-50 border border-red-200 text-xs font-bold text-red-700">
+          {((ackMutation.error || quickProgressMutation.error) as Error).message}
+        </div>
+      )}
+
+      {tab === 'orders' && (
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+          {[
+            { key: 'ACTIVE', label: `Active Jobs (${activeCount})` },
+            { key: 'ACK', label: `Needs Ack (${ackCount})` },
+            { key: 'RUNNING', label: `In Progress (${runningCount})` },
+            { key: 'COMPLETED', label: `Completed (${completedCount})` },
+          ].map((f) => (
+            <button
+              key={f.key}
+              type="button"
+              onClick={() => setJobFilter(f.key as 'ACTIVE' | 'ACK' | 'RUNNING' | 'COMPLETED')}
+              className={`min-h-[36px] px-3.5 rounded-full text-xs font-bold shrink-0 border transition-colors ${
+                jobFilter === f.key
+                  ? 'bg-[#287A38] text-white border-[#287A38]'
+                  : 'bg-white text-[#17212B] border-[#E4E7EC] hover:border-[#287A38]'
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+      )}
+
       {tab === 'orders' ? (
         isLoading ? (
           <div className="space-y-2.5">
@@ -139,24 +184,48 @@ export const ProductionOrdersPage: React.FC = () => {
               <div key={i} className="h-28 bg-white border border-[#E4E7EC] rounded-2xl animate-pulse" />
             ))}
           </div>
-        ) : !jobsData?.jobs?.length ? (
+        ) : !filteredJobs.length ? (
           <div className="bg-white border border-[#E4E7EC] rounded-2xl p-8 text-center text-sm text-gray-600">
-            No orders currently released to production.
+            {allJobs.length === 0
+              ? 'No orders currently released to production.'
+              : 'No jobs in this filter.'}
           </div>
         ) : (
           <div className="space-y-3">
-            {jobsData.jobs.map((job) => {
+            {filteredJobs.map((job) => {
               const totalTarget = job.items.reduce((s, i) => s + i.targetQuantity, 0);
               const totalDone = job.items.reduce((s, i) => s + i.completedQuantity, 0);
               const lead = job.items[0];
               const isDone = job.status === 'COMPLETED';
-              return (
+              const allJobs = jobsData?.jobs || [];
+  const activeCount = allJobs.filter((j) => j.status !== 'COMPLETED').length;
+  const ackCount = allJobs.filter((j) => !j.acknowledgedAt && j.status !== 'COMPLETED').length;
+  const runningCount = allJobs.filter((j) => j.status === 'IN_PROGRESS' || j.status === 'PARTIAL').length;
+  const completedCount = allJobs.filter((j) => j.status === 'COMPLETED').length;
+
+  const filteredJobs = allJobs.filter((j) => {
+    if (jobFilter === 'ACTIVE') return j.status !== 'COMPLETED';
+    if (jobFilter === 'ACK') return !j.acknowledgedAt && j.status !== 'COMPLETED';
+    if (jobFilter === 'RUNNING') return j.status === 'IN_PROGRESS' || j.status === 'PARTIAL';
+    return j.status === 'COMPLETED';
+  });
+
+  return (
                 <div
                   key={job._id}
                   className="bg-white border border-[#E4E7EC] hover:border-[#287A38]/40 rounded-2xl p-3.5 space-y-2.5 transition-colors"
                 >
                   <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                    <Link to={`/production/orders/${job._id}`} className="flex items-center gap-3 min-w-0 flex-1">
+                    <Link
+                      to={`/production/orders/${job._id}`}
+                      onMouseEnter={() =>
+                        queryClient.prefetchQuery({
+                          queryKey: ['production-job', job._id],
+                          queryFn: () => apiFetch(`/production/jobs/${job._id}`),
+                        })
+                      }
+                      className="flex items-center gap-3 min-w-0 flex-1"
+                    >
                                     <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden border border-[#E4E7EC] bg-[#EEF1F5] shrink-0">
                         {lead && (
                           <BottlePreview

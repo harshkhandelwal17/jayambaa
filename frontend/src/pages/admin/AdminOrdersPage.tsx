@@ -30,36 +30,47 @@ interface AdminOrderRow {
 }
 
 const STATUS_TABS = [
-  { key: 'ALL', label: 'All' },
-  { key: 'RECEIVED', label: 'Received' },
+  { key: 'ACTIVE', label: 'Active' },
+  { key: 'RECEIVED', label: 'New / Received' },
   { key: 'UNDER_REVIEW', label: 'Review' },
   { key: 'CONFIRMED', label: 'Confirmed' },
   { key: 'RELEASED_TO_PRODUCTION', label: 'In Plant' },
   { key: 'IN_PRODUCTION', label: 'Making' },
   { key: 'READY', label: 'Ready' },
-  { key: 'COMPLETED', label: 'Done' },
+  { key: 'COMPLETED', label: 'Completed' },
   { key: 'CANCELLED', label: 'Cancelled' },
+  { key: 'ALL', label: 'All' },
 ];
 
 export const AdminOrdersPage: React.FC = () => {
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
-  const [status, setStatus] = React.useState(searchParams.get('status') || 'ALL');
+  const [status, setStatus] = React.useState(searchParams.get('status') || 'ACTIVE');
+  const [sortBy, setSortBy] = React.useState<'stage' | 'newest' | 'oldest'>('stage');
   const [search, setSearch] = React.useState(searchParams.get('search') || '');
+  const [debouncedSearch, setDebouncedSearch] = React.useState(search);
   const [toastMsg, setToastMsg] = React.useState('');
 
   React.useEffect(() => {
-    setStatus(searchParams.get('status') || 'ALL');
-    setSearch(searchParams.get('search') || '');
+    setStatus(searchParams.get('status') || 'ACTIVE');
+    const s = searchParams.get('search') || '';
+    setSearch(s);
+    setDebouncedSearch(s);
   }, [searchParams]);
 
+  React.useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search), 250);
+    return () => clearTimeout(timer);
+  }, [search]);
+
   const { data, isLoading } = useQuery({
-    queryKey: ['admin-orders', status, search],
+    queryKey: ['admin-orders', status, debouncedSearch, sortBy],
     queryFn: () => {
       const p = new URLSearchParams();
       if (status !== 'ALL') p.set('status', status);
-      if (search.trim()) p.set('search', search.trim());
-      return apiFetch<{ orders: AdminOrderRow[] }>(`/admin/orders?${p.toString()}`);
+      if (debouncedSearch.trim()) p.set('search', debouncedSearch.trim());
+      p.set('sort', sortBy);
+      return apiFetch<{ orders: AdminOrderRow[]; stageCounts?: Record<string, number> }>(`/admin/orders?${p.toString()}`);
     },
     placeholderData: keepPreviousData,
     refetchInterval: 30000,
@@ -81,10 +92,11 @@ export const AdminOrdersPage: React.FC = () => {
   });
 
   const orders = data?.orders || [];
+  const stageCounts = data?.stageCounts || {};
 
   const updateFilterUrl = (nextStatus: string, nextSearch: string) => {
     const p: Record<string, string> = {};
-    if (nextStatus !== 'ALL') p.status = nextStatus;
+    if (nextStatus !== 'ACTIVE') p.status = nextStatus;
     if (nextSearch.trim()) p.search = nextSearch.trim();
     setSearchParams(p);
   };
@@ -116,25 +128,37 @@ export const AdminOrdersPage: React.FC = () => {
         </div>
       )}
 
-      {/* Search + Quick Status Pills */}
+      {/* Search + Sort + Quick Status Pills */}
       <div className="bg-white border border-[#E4E7EC] rounded-2xl p-3 space-y-2.5">
-        <div className="relative">
-          <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => {
-              const v = e.target.value;
-              setSearch(v);
-              updateFilterUrl(status, v);
-            }}
-            placeholder="Search order #, company, customer code, product..."
-            className="w-full min-h-[44px] pl-9 pr-3 rounded-xl border border-[#E4E7EC] text-sm"
-          />
+        <div className="flex flex-col sm:flex-row gap-2">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => {
+                const v = e.target.value;
+                setSearch(v);
+                updateFilterUrl(status, v);
+              }}
+              placeholder="Search order #, company, customer code, product..."
+              className="w-full min-h-[44px] pl-9 pr-3 rounded-xl border border-[#E4E7EC] text-sm"
+            />
+          </div>
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as 'stage' | 'newest' | 'oldest')}
+            className="min-h-[44px] px-3 rounded-xl border border-[#E4E7EC] bg-[#F7F8FA] text-xs font-bold text-[#17212B]"
+          >
+            <option value="stage">Sort: Stage Priority</option>
+            <option value="newest">Sort: Newest First</option>
+            <option value="oldest">Sort: Oldest First</option>
+          </select>
         </div>
         <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
           {STATUS_TABS.map((t) => {
             const active = status === t.key;
+            const count = stageCounts[t.key];
             return (
               <button
                 key={t.key}
@@ -146,10 +170,13 @@ export const AdminOrdersPage: React.FC = () => {
                 className={`min-h-[36px] px-3 rounded-full text-xs font-bold shrink-0 border transition-colors ${
                   active
                     ? 'bg-[#287A38] text-white border-[#287A38]'
+                    : t.key === 'COMPLETED'
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:border-emerald-400'
                     : 'bg-[#F7F8FA] text-[#17212B] border-[#E4E7EC] hover:border-[#287A38]'
                 }`}
               >
                 {t.label}
+                {typeof count === 'number' ? ` (${count})` : ''}
               </button>
             );
           })}
@@ -165,17 +192,17 @@ export const AdminOrdersPage: React.FC = () => {
       ) : orders.length === 0 ? (
         <div className="bg-white border border-[#E4E7EC] rounded-2xl p-8 text-center space-y-2">
           <p className="text-sm text-gray-600">No orders match your current filter.</p>
-          {(status !== 'ALL' || search.trim()) && (
+          {(status !== 'ACTIVE' || search.trim()) && (
             <button
               type="button"
               onClick={() => {
-                setStatus('ALL');
+                setStatus('ACTIVE');
                 setSearch('');
                 setSearchParams({});
               }}
               className="min-h-[38px] px-4 rounded-xl bg-[#EDF5EF] text-[#185A2A] text-xs font-bold"
             >
-              Clear Filters
+              Show Active Orders
             </button>
           )}
         </div>

@@ -55,10 +55,9 @@ router.post('/', (0, errorAndValidation_1.validateBody)(submitOrderSchema), asyn
         if (!draft || draft.items.length === 0) {
             throw new errors_1.AppError('Your order basket is empty. Add at least one product first.', 400, 'EMPTY_BASKET');
         }
-        // Authoritative re-validation of every item in draft against latest product rules & permissions
-        const validatedItems = [];
-        for (const item of draft.items) {
-            const rebuilt = await (0, configEngineService_1.validateAndBuildOrderLine)({
+        // Authoritative parallel re-validation of every item in draft against latest product rules & permissions
+        const [validatedItems, pricingPolicy] = await Promise.all([
+            Promise.all(draft.items.map((item) => (0, configEngineService_1.validateAndBuildOrderLine)({
                 lineId: item.lineId,
                 productId: item.productId.toString(),
                 variantKey: item.variantKey,
@@ -70,10 +69,9 @@ router.post('/', (0, errorAndValidation_1.validateBody)(submitOrderSchema), asyn
                 quantityMode: item.quantityMode,
                 quantityValue: item.quantityMode === 'PACKS' ? item.packCount : item.quantityPieces,
                 itemNotes: item.itemNotes,
-            }, customer);
-            validatedItems.push(rebuilt);
-        }
-        const pricingPolicy = await (0, configEngineService_1.resolveEffectivePricingPolicy)(customer);
+            }, customer))),
+            (0, configEngineService_1.resolveEffectivePricingPolicy)(customer),
+        ]);
         const totalQuantityPieces = validatedItems.reduce((sum, i) => sum + i.quantityPieces, 0);
         const totalAmountPaise = validatedItems.reduce((sum, i) => sum + i.lineTotalPaise, 0);
         const year = new Date().getFullYear();
@@ -224,45 +222,49 @@ router.post('/:id/repeat', async (req, res, next) => {
         const sourceOrder = await Order_1.Order.findOne({ _id: req.params.id, customerId: customer._id }).lean();
         if (!sourceOrder)
             throw new errors_1.AppError('Source order not found', 404, 'ORDER_NOT_FOUND');
-        let draft = await DraftOrder_1.DraftOrder.findOne({ customerId: customer._id });
-        if (!draft) {
-            draft = new DraftOrder_1.DraftOrder({ customerId: customer._id, items: [], orderNote: '' });
-        }
-        const validLines = [];
-        const warnings = [];
-        for (const item of sourceOrder.items) {
-            try {
-                const rebuilt = await (0, configEngineService_1.validateAndBuildOrderLine)({
-                    productId: item.productId.toString(),
-                    variantKey: item.variantKey,
-                    capRequired: item.capRequired,
-                    capTypeId: item.capTypeId?.toString(),
-                    capColourId: item.capColourId?.toString(),
-                    secondaryCapColourId: item.secondaryCapColourId?.toString(),
-                    selectedAccessories: item.accessories.map((a) => ({ code: a.code, quantity: a.quantity })),
-                    quantityMode: item.quantityMode,
-                    quantityValue: item.quantityMode === 'PACKS' ? item.packCount : item.quantityPieces,
-                    itemNotes: item.itemNotes,
-                }, customer);
-                validLines.push(rebuilt);
-            }
-            catch (err) {
-                const prod = await Product_1.Product.findById(item.productId).lean();
-                const alternatives = [];
-                if (prod && !prod.isArchived && prod.isActive) {
-                    const access = (0, configEngineService_1.isProductAllowedForCustomer)(prod, customer);
-                    if (access.allowed) {
-                        prod.variants.filter((v) => v.isActive).slice(0, 4).forEach((v) => alternatives.push(v.label));
-                    }
+        const [draftDoc, pricingPolicy, results] = await Promise.all([
+            DraftOrder_1.DraftOrder.findOne({ customerId: customer._id }),
+            (0, configEngineService_1.resolveEffectivePricingPolicy)(customer),
+            Promise.all(sourceOrder.items.map(async (item) => {
+                try {
+                    const rebuilt = await (0, configEngineService_1.validateAndBuildOrderLine)({
+                        productId: item.productId.toString(),
+                        variantKey: item.variantKey,
+                        capRequired: item.capRequired,
+                        capTypeId: item.capTypeId?.toString(),
+                        capColourId: item.capColourId?.toString(),
+                        secondaryCapColourId: item.secondaryCapColourId?.toString(),
+                        selectedAccessories: item.accessories.map((a) => ({ code: a.code, quantity: a.quantity })),
+                        quantityMode: item.quantityMode,
+                        quantityValue: item.quantityMode === 'PACKS' ? item.packCount : item.quantityPieces,
+                        itemNotes: item.itemNotes,
+                    }, customer);
+                    return { ok: true, line: rebuilt };
                 }
-                warnings.push({
-                    productName: item.productName,
-                    variantLabel: item.capacityLabel,
-                    issue: err.message,
-                    alternatives,
-                });
-            }
-        }
+                catch (err) {
+                    const prod = await Product_1.Product.findById(item.productId).lean();
+                    const alternatives = [];
+                    if (prod && !prod.isArchived && prod.isActive) {
+                        const access = (0, configEngineService_1.isProductAllowedForCustomer)(prod, customer);
+                        if (access.allowed) {
+                            prod.variants.filter((v) => v.isActive).slice(0, 4).forEach((v) => alternatives.push(v.label));
+                        }
+                    }
+                    return {
+                        ok: false,
+                        warning: {
+                            productName: item.productName,
+                            variantLabel: item.capacityLabel,
+                            issue: err.message,
+                            alternatives,
+                        },
+                    };
+                }
+            })),
+        ]);
+        const draft = draftDoc || new DraftOrder_1.DraftOrder({ customerId: customer._id, items: [], orderNote: '' });
+        const validLines = results.filter((r) => r.ok).map((r) => r.line);
+        const warnings = results.filter((r) => !r.ok).map((r) => r.warning);
         if (req.body?.replaceBasket !== false) {
             draft.items = validLines;
         }
@@ -271,11 +273,18 @@ router.post('/:id/repeat', async (req, res, next) => {
         }
         draft.orderNote = sourceOrder.customerNote || '';
         await draft.save();
+        const draftObj = draft.toObject();
+        const maskedDraft = pricingPolicy.showPrices
+            ? draftObj
+            : {
+                ...draftObj,
+                items: draftObj.items.map((i) => ({ ...i, unitPricePaise: 0, lineTotalPaise: 0 })),
+            };
         res.json({
             success: true,
             loadedCount: validLines.length,
             warnings,
-            draft,
+            draft: maskedDraft,
         });
     }
     catch (err) {

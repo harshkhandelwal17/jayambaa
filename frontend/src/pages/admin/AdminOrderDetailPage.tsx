@@ -186,8 +186,8 @@ export const AdminOrderDetailPage: React.FC = () => {
         item.capColourId !== orig.capColourId ||
         item.quantityPieces !== orig.quantityPieces ||
         item.unitPricePaise !== orig.unitPricePaise ||
-        JSON.stringify(item.accessories.map((a) => a.code).sort()) !==
-          JSON.stringify(orig.accessories.map((a) => a.code).sort())
+        JSON.stringify(item.accessories.map((a) => `${a.code}:${a.quantity}`).sort()) !==
+          JSON.stringify(orig.accessories.map((a) => `${a.code}:${a.quantity}`).sort())
       );
     });
   }, [order, editItems, priority, internalNotes, productionInstructions]);
@@ -237,7 +237,7 @@ export const AdminOrderDetailPage: React.FC = () => {
         method: 'PUT',
         body: JSON.stringify({
           version: order?.version,
-          changeReason: changeReason.trim(),
+          changeReason: changeReason.trim().length >= 3 ? changeReason.trim() : 'Updated by administrator',
           internalNotes,
           productionInstructions,
           priority,
@@ -368,7 +368,7 @@ export const AdminOrderDetailPage: React.FC = () => {
             {order.status === 'RECEIVED' && (
               <button
                 type="button"
-                disabled={transitionMutation.isPending}
+                disabled={transitionMutation.isPending || hasUnsavedChanges}
                 onClick={() => transitionMutation.mutate('UNDER_REVIEW')}
                 className="min-h-[40px] px-3.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 font-bold text-xs sm:text-sm disabled:opacity-50"
               >
@@ -378,7 +378,7 @@ export const AdminOrderDetailPage: React.FC = () => {
             {(order.status === 'RECEIVED' || order.status === 'UNDER_REVIEW') && (
               <button
                 type="button"
-                disabled={transitionMutation.isPending}
+                disabled={transitionMutation.isPending || hasUnsavedChanges}
                 onClick={() => transitionMutation.mutate('CONFIRMED')}
                 className="min-h-[40px] px-4 rounded-xl bg-[#287A38] text-white font-bold text-xs sm:text-sm disabled:opacity-50"
               >
@@ -388,7 +388,7 @@ export const AdminOrderDetailPage: React.FC = () => {
             {order.status === 'CONFIRMED' && (
               <button
                 type="button"
-                disabled={transitionMutation.isPending}
+                disabled={transitionMutation.isPending || hasUnsavedChanges}
                 onClick={() => transitionMutation.mutate('RELEASED_TO_PRODUCTION')}
                 className="min-h-[40px] px-4 rounded-xl bg-purple-700 text-white font-bold text-xs sm:text-sm disabled:opacity-50"
               >
@@ -398,7 +398,7 @@ export const AdminOrderDetailPage: React.FC = () => {
             {order.status === 'READY' && (
               <button
                 type="button"
-                disabled={transitionMutation.isPending}
+                disabled={transitionMutation.isPending || hasUnsavedChanges}
                 onClick={() => transitionMutation.mutate('COMPLETED')}
                 className="min-h-[40px] px-4 rounded-xl bg-green-700 text-white font-bold text-xs sm:text-sm disabled:opacity-50"
               >
@@ -957,7 +957,7 @@ export const AdminOrderDetailPage: React.FC = () => {
               />
               <button
                 type="button"
-                disabled={changeReason.trim().length < 3 || saveEditMutation.isPending}
+                disabled={!hasUnsavedChanges || saveEditMutation.isPending}
                 onClick={() => saveEditMutation.mutate()}
                 className="min-h-[44px] px-5 rounded-xl bg-[#287A38] text-white font-bold text-sm inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
               >

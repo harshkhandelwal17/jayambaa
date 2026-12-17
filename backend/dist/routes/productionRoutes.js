@@ -160,9 +160,9 @@ router.patch('/jobs/:id/progress', (0, errorAndValidation_1.validateBody)(progre
             job.staffNotes = req.body.staffNotes;
         job.status = req.body.status;
         await job.save();
-        // Sync parent order status cleanly
+        // Sync parent order status cleanly (do not overwrite COMPLETED/CANCELLED orders)
         const order = await Order_1.Order.findById(job.orderId);
-        if (order) {
+        if (order && order.status !== 'COMPLETED' && order.status !== 'CANCELLED') {
             if (req.body.status === 'IN_PROGRESS' || req.body.status === 'PARTIAL') {
                 order.status = 'IN_PRODUCTION';
                 order.version += 1;
