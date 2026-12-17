@@ -4,6 +4,7 @@ import { User } from '../models/User';
 import { Customer } from '../models/Customer';
 import { Settings } from '../models/Settings';
 import { Counter } from '../models/Counter';
+import { Product } from '../models/Product';
 import { runCatalogueImport } from './importCatalogue';
 
 export async function seedDatabase() {
@@ -154,6 +155,34 @@ export async function seedDatabase() {
       { role: 'CUSTOMER (Out of M.P.)', identifier: 'CUST-0002 / 9826022222', password: 'Customer@123' },
     ],
   };
+}
+
+let autoSeedPromise: Promise<void> | null = null;
+let verifiedNonEmpty = false;
+
+export async function ensureDatabaseSeeded(): Promise<void> {
+  if (verifiedNonEmpty) return;
+
+  if (!autoSeedPromise) {
+    autoSeedPromise = (async () => {
+      const [userCount, productCount] = await Promise.all([
+        User.estimatedDocumentCount(),
+        Product.estimatedDocumentCount(),
+      ]);
+
+      if (userCount === 0) {
+        await seedDatabase();
+      } else if (productCount === 0) {
+        await runCatalogueImport();
+      }
+      verifiedNonEmpty = true;
+    })().catch((err) => {
+      autoSeedPromise = null;
+      throw err;
+    });
+  }
+
+  await autoSeedPromise;
 }
 
 if (require.main === module) {

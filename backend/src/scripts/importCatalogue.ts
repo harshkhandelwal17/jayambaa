@@ -1,5 +1,4 @@
 import fs from 'fs';
-import path from 'path';
 import { connectDB, disconnectDB } from '../config/db';
 import { Category } from '../models/Category';
 import { CapColour } from '../models/CapColour';
@@ -7,6 +6,7 @@ import { CapType } from '../models/CapType';
 import { Accessory } from '../models/Accessory';
 import { Product } from '../models/Product';
 import { Settings } from '../models/Settings';
+import defaultCatalogueData from '../data/catalogue_import.json';
 
 interface CatalogueImportFile {
   capColours: Array<{ code: string; name: string; catalogueLabel: string; hex: string }>;
@@ -56,8 +56,9 @@ interface CatalogueImportFile {
 }
 
 export async function runCatalogueImport(importFilePath?: string) {
-  const filePath = importFilePath || path.resolve(__dirname, '../../../docs/catalogue_import.json');
-  const raw = JSON.parse(fs.readFileSync(filePath, 'utf-8')) as CatalogueImportFile;
+  const raw = (importFilePath
+    ? JSON.parse(fs.readFileSync(importFilePath, 'utf-8'))
+    : defaultCatalogueData) as CatalogueImportFile;
 
   await Settings.findOneAndUpdate({ key: 'GLOBAL' }, { $setOnInsert: { key: 'GLOBAL' } }, { upsert: true });
 

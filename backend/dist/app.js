@@ -12,6 +12,7 @@ const cookie_parser_1 = __importDefault(require("cookie-parser"));
 const mongoose_1 = __importDefault(require("mongoose"));
 const env_1 = require("./config/env");
 const db_1 = require("./config/db");
+const seed_1 = require("./scripts/seed");
 const errorAndValidation_1 = require("./middleware/errorAndValidation");
 const authRoutes_1 = __importDefault(require("./routes/authRoutes"));
 const catalogueRoutes_1 = __importDefault(require("./routes/catalogueRoutes"));
@@ -56,12 +57,17 @@ function createApp() {
     // Serve local fallback uploaded assets and catalogue static assets if present
     app.use('/uploads', express_1.default.static(path_1.default.resolve(process.cwd(), 'uploads')));
     app.use('/assets', express_1.default.static(path_1.default.resolve(process.cwd(), 'public/assets')));
-    // Ensure MongoDB connection on serverless environments before hitting API routes
+    // Ensure MongoDB connection + auto-seed initial catalogue & accounts on fresh empty DB
     app.use('/api/v1', async (req, _res, next) => {
-        if (req.path === '/health' || mongoose_1.default.connection.readyState === 1)
+        if (req.path === '/health')
             return next();
         try {
-            await (0, db_1.connectDB)();
+            if (mongoose_1.default.connection.readyState !== 1) {
+                await (0, db_1.connectDB)();
+            }
+            if (env_1.env.NODE_ENV !== 'test') {
+                await (0, seed_1.ensureDatabaseSeeded)();
+            }
             return next();
         }
         catch (err) {
@@ -71,8 +77,28 @@ function createApp() {
     app.get('/', (_req, res) => {
         res.json({ success: true, service: 'amba-plastolite-api', health: '/api/v1/health' });
     });
-    app.get('/api/v1/health', (_req, res) => {
-        res.json({ success: true, service: 'amba-plastolite-api', status: 'ok', timestamp: new Date().toISOString() });
+    app.get('/api/v1/health', async (_req, res) => {
+        let dbStatus = 'disconnected';
+        let dbError = '';
+        try {
+            await (0, db_1.connectDB)();
+            if (env_1.env.NODE_ENV !== 'test') {
+                await (0, seed_1.ensureDatabaseSeeded)();
+            }
+            dbStatus = 'connected';
+        }
+        catch (err) {
+            dbStatus = 'error';
+            dbError = err.message;
+        }
+        res.json({
+            success: true,
+            service: 'amba-plastolite-api',
+            status: 'ok',
+            dbStatus,
+            ...(dbError ? { dbError } : {}),
+            timestamp: new Date().toISOString(),
+        });
     });
     app.use('/api/v1/auth', authRoutes_1.default);
     app.use('/api/v1/catalogue', catalogueRoutes_1.default);

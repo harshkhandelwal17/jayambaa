@@ -1,0 +1,1209 @@
+{
+  "catalogueVersion": "July 2026",
+  "company": {
+    "name": "Amba Plastolite",
+    "developmentPartner": "NexisparkX Private Limited",
+    "admOffice": "71 Anand Nagar, Behind Sapna Sangeeta, Indore, 452001, M.P. - India",
+    "works": "128 Bardana Mandi, Patthar Mudla Road, Palda, Indore, 452001, M.P. - India",
+    "phone": "+91 98260 68066",
+    "whatsapp": "+91 98260 68066",
+    "email": "ambaplasto@gmail.com",
+    "printedWebsite": "www.ambaplsolite.com"
+  },
+  "capColours": [
+    { "code": "D_BLUE", "name": "Dark Blue", "catalogueLabel": "D Blue", "hex": "#1D3B9C" },
+    { "code": "L_BLUE", "name": "Light Blue", "catalogueLabel": "L Blue", "hex": "#128CE0" },
+    { "code": "D_GREEN", "name": "Dark Green", "catalogueLabel": "D Green", "hex": "#0B8A3E" },
+    { "code": "L_GREEN", "name": "Light Green", "catalogueLabel": "L Green", "hex": "#58D62B" },
+    { "code": "PURPLE", "name": "Purple", "catalogueLabel": "Purple", "hex": "#5D4BB1" },
+    { "code": "BLACK", "name": "Black", "catalogueLabel": "Black", "hex": "#1B1E23" },
+    { "code": "RED", "name": "Red", "catalogueLabel": "Red", "hex": "#D82B2B" },
+    { "code": "ORANGE", "name": "Orange", "catalogueLabel": "Orange", "hex": "#F15A18" },
+    { "code": "G_YELLOW", "name": "Golden Yellow", "catalogueLabel": "G Yellow", "hex": "#F5C400" },
+    { "code": "WHITE", "name": "White", "catalogueLabel": "White", "hex": "#F8FAFC" }
+  ],
+  "categories": [
+    { "slug": "hdpe-bottles", "name": "HDPE Bottles", "nameHi": "HDPE बोतलें", "sortOrder": 1 },
+    { "slug": "small-bottles-and-dibbies", "name": "Small Bottles and Dibbies", "nameHi": "छोटी बोतलें और डिब्बियां", "sortOrder": 2 },
+    { "slug": "powder-boxes", "name": "Powder Boxes", "nameHi": "पाउडर बॉक्स", "sortOrder": 3 },
+    { "slug": "large-containers", "name": "Large Containers", "nameHi": "बड़े कंटेनर", "sortOrder": 4 },
+    { "slug": "single-and-twin-neck-bottles", "name": "Single and Twin Neck Bottles", "nameHi": "सिंगल और ट्विन नेक बोतलें", "sortOrder": 5 }
+  ],
+  "packingRulesPage46": [
+    {
+      "group": "HDPE Bottles",
+      "rules": [
+        { "capacityValue": 1000, "unit": "ml", "label": "1 Ltr", "minQty": 250, "piecesPerPack": 250, "altPackSizes": [250], "ambiguous": false },
+        { "capacityValue": 500, "unit": "ml", "label": "500 ml", "minQty": 500, "piecesPerPack": 500, "altPackSizes": [500], "ambiguous": false },
+        { "capacityValue": 250, "unit": "ml", "label": "250 ml", "minQty": 500, "piecesPerPack": 500, "altPackSizes": [500, 1000], "ambiguous": true, "note": "Page 46 shows 500/1000" },
+        { "capacityValue": 100, "unit": "ml", "label": "100 ml", "minQty": 500, "piecesPerPack": 500, "altPackSizes": [500, 1000], "ambiguous": true, "note": "Page 46 shows 500/1000" },
+        { "capacityValue": 50, "unit": "ml", "label": "50 ml", "minQty": 1000, "piecesPerPack": 1000, "altPackSizes": [1000], "ambiguous": false },
+        { "capacityValue": 25, "unit": "ml", "label": "25 ml", "minQty": 1000, "piecesPerPack": 1000, "altPackSizes": [1000], "ambiguous": false },
+        { "capacityValue": 20, "unit": "ml", "label": "20 ml", "minQty": 1000, "piecesPerPack": 1000, "altPackSizes": [1000], "ambiguous": false },
+        { "capacityValue": 15, "unit": "ml", "label": "15 ml", "minQty": 1000, "piecesPerPack": 1000, "altPackSizes": [1000], "ambiguous": false },
+        { "capacityValue": 10, "unit": "ml", "label": "10 ml", "minQty": 1000, "piecesPerPack": 1000, "altPackSizes": [1000], "ambiguous": false }
+      ]
+    },
+    {
+      "group": "HDPE Dibbies",
+      "rules": [
+        { "modelHint": "Met Set", "capacityValue": 8, "unit": "gm", "label": "Mat 8gm", "minQty": 1000, "piecesPerPack": 1000, "altPackSizes": [1000], "ambiguous": true, "note": "Spelled Mat 8gm on p.46 vs Met Set on p.40" },
+        { "modelHint": "Start 25", "capacityValue": 25, "unit": "gm", "label": "Start 25gm", "minQty": 1000, "piecesPerPack": 1000, "altPackSizes": [1000], "ambiguous": true, "note": "Page 39 states 25ml / 15gm" }
+      ]
+    },
+    {
+      "group": "HDPE Boxes",
+      "rules": [
+        { "capacityValue": 1.25, "unit": "kg", "label": "Humic 1.25kg", "minQty": 150, "piecesPerPack": 150, "altPackSizes": [150], "ambiguous": false },
+        { "capacityValue": 1, "unit": "kg", "label": "Humic 1kg", "minQty": 150, "piecesPerPack": 150, "altPackSizes": [150], "ambiguous": false },
+        { "capacityValue": 500, "unit": "gm", "label": "Humic 500gm", "minQty": 250, "piecesPerPack": 250, "altPackSizes": [250], "ambiguous": false },
+        { "capacityValue": 250, "unit": "gm", "label": "Humic 250gm", "minQty": 500, "piecesPerPack": 500, "altPackSizes": [500], "ambiguous": false },
+        { "capacityValue": 100, "unit": "gm", "label": "Humic 100gm", "minQty": 500, "piecesPerPack": 500, "altPackSizes": [500], "ambiguous": false },
+        { "capacityValue": 50, "unit": "gm", "label": "Humic 50gm", "minQty": 1000, "piecesPerPack": 1000, "altPackSizes": [1000], "ambiguous": false }
+      ]
+    },
+    {
+      "group": "Nutra / Ema Boxes",
+      "rules": [
+        { "capacityValue": 1, "unit": "kg", "label": "Nutra 1kg", "minQty": 150, "piecesPerPack": 150, "altPackSizes": [150], "ambiguous": false },
+        { "capacityValue": 500, "unit": "gm", "label": "Nutra/Ema 500gm", "minQty": 250, "piecesPerPack": 250, "altPackSizes": [250], "ambiguous": false },
+        { "capacityValue": 250, "unit": "gm", "label": "Nutra/Ema 250gm", "minQty": 500, "piecesPerPack": 500, "altPackSizes": [500], "ambiguous": false },
+        { "capacityValue": 100, "unit": "gm", "label": "Nutra/Ema 100gm", "minQty": 500, "piecesPerPack": 500, "altPackSizes": [500], "ambiguous": false },
+        { "capacityValue": 50, "unit": "gm", "label": "Nutra/Ema 50gm", "minQty": 500, "piecesPerPack": 500, "altPackSizes": [500], "ambiguous": false }
+      ]
+    },
+    {
+      "group": "Single/Twin neck Bottles (Section 5 & 6)",
+      "rules": [
+        { "capacityValue": 1000, "unit": "ml", "label": "1 Ltr", "minQty": 250, "piecesPerPack": 250, "altPackSizes": [250], "ambiguous": true, "note": "Duplicate sections 5 & 6 on Page 46" },
+        { "capacityValue": 500, "unit": "ml", "label": "500 ml", "minQty": 500, "piecesPerPack": 500, "altPackSizes": [500], "ambiguous": false },
+        { "capacityValue": 250, "unit": "ml", "label": "250 ml", "minQty": 500, "piecesPerPack": 500, "altPackSizes": [500], "ambiguous": false },
+        { "capacityValue": 100, "unit": "ml", "label": "100 ml", "minQty": 500, "piecesPerPack": 500, "altPackSizes": [500], "ambiguous": false },
+        { "capacityValue": 50, "unit": "ml", "label": "50 ml", "minQty": 1000, "piecesPerPack": 1000, "altPackSizes": [1000], "ambiguous": false }
+      ]
+    },
+    {
+      "group": "Single/Twin neck Bottles (Section 7 - Unlabelled Alternate)",
+      "rules": [
+        { "capacityValue": 1000, "unit": "ml", "label": "1 Ltr", "minQty": 150, "piecesPerPack": 150, "altPackSizes": [150], "ambiguous": true, "note": "Page 46 section 7 repeats title Single/Twin neck Bottles with 150/200/500/1000/1500" },
+        { "capacityValue": 500, "unit": "ml", "label": "500 ml", "minQty": 200, "piecesPerPack": 200, "altPackSizes": [200], "ambiguous": true },
+        { "capacityValue": 250, "unit": "ml", "label": "250 ml", "minQty": 500, "piecesPerPack": 500, "altPackSizes": [500], "ambiguous": true },
+        { "capacityValue": 100, "unit": "ml", "label": "100 ml", "minQty": 1000, "piecesPerPack": 1000, "altPackSizes": [1000], "ambiguous": true },
+        { "capacityValue": 50, "unit": "ml", "label": "50 ml", "minQty": 1500, "piecesPerPack": 1500, "altPackSizes": [1500], "ambiguous": true }
+      ]
+    }
+  ],
+  "entries": [
+    {
+      "entryNumber": 1,
+      "sourcePage": 2,
+      "name": "Flair Regular",
+      "slug": "flair-regular",
+      "modelCode": "APL-FLR",
+      "familyGroup": "flair-regular",
+      "categorySlug": "hdpe-bottles",
+      "subcategory": "Standard Round HDPE",
+      "bodyColours": ["White"],
+      "includedComponents": ["Bottle", "Cap", "Inner"],
+      "optionalAccessories": [
+        { "type": "MEASUREMENT_CAP", "label": "Measurement Cap", "state": "OPTIONAL_EXTRA", "priceByCapacityPaise": { "1000 ml": 250, "500 ml": 250, "250 ml": 250, "100 ml": 175, "50 ml": 175 } }
+      ],
+      "compatibleCapColours": ["D_BLUE", "L_BLUE", "D_GREEN", "L_GREEN", "PURPLE", "BLACK", "RED", "ORANGE", "G_YELLOW", "WHITE"],
+      "variants": [
+        { "capacity": 1000, "unit": "ml", "label": "1000 ml (1 Ltr)", "colour": "White", "pricePaise": 2600, "minPack": 250 },
+        { "capacity": 500, "unit": "ml", "label": "500 ml", "colour": "White", "pricePaise": 1600, "minPack": 500 },
+        { "capacity": 250, "unit": "ml", "label": "250 ml", "colour": "White", "pricePaise": 1200, "minPack": 500 },
+        { "capacity": 100, "unit": "ml", "label": "100 ml", "colour": "White", "pricePaise": 650, "minPack": 500 },
+        { "capacity": 50, "unit": "ml", "label": "50 ml", "colour": "White", "pricePaise": 550, "minPack": 1000 }
+      ],
+      "restrictions": { "madeToOrder": false, "outOfMpOnly": false, "dualNeck": false },
+      "verificationStatus": "verified",
+      "reviewNotes": []
+    },
+    {
+      "entryNumber": 2,
+      "sourcePage": 3,
+      "name": "Flair Regular Black",
+      "slug": "flair-regular-black",
+      "modelCode": "APL-FLR-BLK",
+      "familyGroup": "flair-regular",
+      "categorySlug": "hdpe-bottles",
+      "subcategory": "Standard Round HDPE",
+      "bodyColours": ["Black"],
+      "includedComponents": ["Bottle", "Cap", "Inner"],
+      "optionalAccessories": [
+        { "type": "MEASUREMENT_CAP", "label": "Measurement Cap", "state": "OPTIONAL_EXTRA", "priceByCapacityPaise": { "1000 ml": 250, "500 ml": 250, "250 ml": 250, "100 ml": 175, "50 ml": 175 } }
+      ],
+      "compatibleCapColours": ["BLACK", "WHITE", "D_GREEN", "L_GREEN", "RED", "ORANGE", "G_YELLOW", "D_BLUE", "L_BLUE", "PURPLE"],
+      "variants": [
+        { "capacity": 1000, "unit": "ml", "label": "1000 ml (1 Ltr)", "colour": "Black", "pricePaise": 2700, "minPack": 250 },
+        { "capacity": 500, "unit": "ml", "label": "500 ml", "colour": "Black", "pricePaise": 1700, "minPack": 500 },
+        { "capacity": 250, "unit": "ml", "label": "250 ml", "colour": "Black", "pricePaise": 1300, "minPack": 500 },
+        { "capacity": 100, "unit": "ml", "label": "100 ml", "colour": "Black", "pricePaise": 700, "minPack": 500 },
+        { "capacity": 50, "unit": "ml", "label": "50 ml", "colour": "Black", "pricePaise": 600, "minPack": 1000 }
+      ],
+      "restrictions": { "madeToOrder": true, "madeToOrderNote": "On Order", "outOfMpOnly": false, "dualNeck": false },
+      "verificationStatus": "verified",
+      "reviewNotes": ["Can be merged under Flair Regular as Black (On Order) variation if approved by admin."]
+    },
+    {
+      "entryNumber": 3,
+      "sourcePage": 4,
+      "name": "Horizon",
+      "slug": "horizon",
+      "modelCode": "APL-HRZ",
+      "familyGroup": "horizon",
+      "categorySlug": "hdpe-bottles",
+      "subcategory": "Tapered Shoulder HDPE",
+      "bodyColours": ["White"],
+      "includedComponents": ["Bottle", "Cap", "Inner"],
+      "optionalAccessories": [
+        { "type": "MEASUREMENT_CAP", "label": "Measurement Cap", "state": "OPTIONAL_EXTRA", "flatPricePaise": 175 }
+      ],
+      "compatibleCapColours": ["D_BLUE", "L_BLUE", "D_GREEN", "L_GREEN", "PURPLE", "BLACK", "RED", "ORANGE", "G_YELLOW", "WHITE"],
+      "variants": [
+        { "capacity": 1000, "unit": "ml", "label": "1000 ml", "colour": "White", "pricePaise": 2600, "minPack": 250 },
+        { "capacity": 500, "unit": "ml", "label": "500 ml", "colour": "White", "pricePaise": 1600, "minPack": 500 },
+        { "capacity": 250, "unit": "ml", "label": "250 ml", "colour": "White", "pricePaise": 1200, "minPack": 500 },
+        { "capacity": 100, "unit": "ml", "label": "100 ml", "colour": "White", "pricePaise": 650, "minPack": 500 },
+        { "capacity": 50, "unit": "ml", "label": "50 ml", "colour": "White", "pricePaise": 550, "minPack": 1000 },
+        { "capacity": 25, "unit": "ml", "label": "25 ml", "colour": "White", "pricePaise": 450, "minPack": 1000 },
+        { "capacity": 20, "unit": "ml", "label": "20 ml", "colour": "White", "pricePaise": 400, "minPack": 1000 }
+      ],
+      "restrictions": { "madeToOrder": false, "outOfMpOnly": false, "dualNeck": false },
+      "verificationStatus": "needs_review",
+      "reviewNotes": ["Confirm if Measurement Cap @ 1.75/- applies uniformly to 1000/500/250ml and 25/20ml."]
+    },
+    {
+      "entryNumber": 4,
+      "sourcePage": 5,
+      "name": "Butterfly",
+      "slug": "butterfly",
+      "modelCode": "APL-BTF",
+      "familyGroup": "butterfly",
+      "categorySlug": "hdpe-bottles",
+      "subcategory": "Contoured Shoulder HDPE",
+      "bodyColours": ["White"],
+      "includedComponents": ["Bottle", "Cap", "Inner"],
+      "optionalAccessories": [
+        { "type": "MEASUREMENT_CAP", "label": "Measurement Cap", "state": "OPTIONAL_EXTRA", "priceByCapacityPaise": { "1000 ml": 250, "500 ml": 250, "250 ml": 250, "100 ml": 175, "50 ml": 175 } }
+      ],
+      "compatibleCapColours": ["D_BLUE", "L_BLUE", "D_GREEN", "L_GREEN", "PURPLE", "BLACK", "RED", "ORANGE", "G_YELLOW", "WHITE"],
+      "variants": [
+        { "capacity": 1000, "unit": "ml", "label": "1000 ml", "colour": "White", "pricePaise": 2600, "minPack": 250 },
+        { "capacity": 500, "unit": "ml", "label": "500 ml", "colour": "White", "pricePaise": 1600, "minPack": 500 },
+        { "capacity": 250, "unit": "ml", "label": "250 ml", "colour": "White", "pricePaise": 1200, "minPack": 500 },
+        { "capacity": 100, "unit": "ml", "label": "100 ml", "colour": "White", "pricePaise": 650, "minPack": 500 },
+        { "capacity": 50, "unit": "ml", "label": "50 ml", "colour": "White", "pricePaise": 550, "minPack": 1000 }
+      ],
+      "restrictions": { "madeToOrder": false, "outOfMpOnly": false, "dualNeck": false },
+      "verificationStatus": "verified",
+      "reviewNotes": []
+    },
+    {
+      "entryNumber": 5,
+      "sourcePage": 6,
+      "name": "Double Line",
+      "slug": "double-line",
+      "modelCode": "APL-DBL",
+      "familyGroup": "double-line",
+      "categorySlug": "hdpe-bottles",
+      "subcategory": "Ribbed HDPE",
+      "bodyColours": ["White"],
+      "includedComponents": ["Bottle", "Cap", "Inner"],
+      "optionalAccessories": [
+        { "type": "MEASUREMENT_CAP", "label": "Measurement Cap", "state": "REQUIRES_ADMIN_CONFIRMATION" }
+      ],
+      "compatibleCapColours": ["D_BLUE", "L_BLUE", "D_GREEN", "L_GREEN", "PURPLE", "BLACK", "RED", "ORANGE", "G_YELLOW", "WHITE"],
+      "variants": [
+        { "capacity": 1000, "unit": "ml", "label": "1000 ml", "colour": "White", "pricePaise": 2600, "minPack": 250 },
+        { "capacity": 500, "unit": "ml", "label": "500 ml", "colour": "White", "pricePaise": 1600, "minPack": 500 },
+        { "capacity": 250, "unit": "ml", "label": "250 ml", "colour": "White", "pricePaise": 1200, "minPack": 500 },
+        { "capacity": 100, "unit": "ml", "label": "100 ml", "colour": "White", "pricePaise": 650, "minPack": 500 },
+        { "capacity": 50, "unit": "ml", "label": "50 ml", "colour": "White", "pricePaise": 550, "minPack": 1000 }
+      ],
+      "restrictions": { "madeToOrder": false, "outOfMpOnly": false, "dualNeck": false },
+      "verificationStatus": "needs_review",
+      "reviewNotes": ["Measurement Cap listed as Extra without rate."]
+    },
+    {
+      "entryNumber": 6,
+      "sourcePage": 7,
+      "name": "Three Line",
+      "slug": "three-line",
+      "modelCode": "APL-THL",
+      "familyGroup": "three-line",
+      "categorySlug": "hdpe-bottles",
+      "subcategory": "Ribbed HDPE",
+      "bodyColours": ["White"],
+      "includedComponents": ["Bottle", "Cap", "Inner"],
+      "optionalAccessories": [
+        { "type": "MEASUREMENT_CAP", "label": "Measurement Cap", "state": "REQUIRES_ADMIN_CONFIRMATION" }
+      ],
+      "compatibleCapColours": ["D_BLUE", "L_BLUE", "D_GREEN", "L_GREEN", "PURPLE", "BLACK", "RED", "ORANGE", "G_YELLOW", "WHITE"],
+      "variants": [
+        { "capacity": 1000, "unit": "ml", "label": "1000 ml", "colour": "White", "pricePaise": 2600, "minPack": 250 },
+        { "capacity": 500, "unit": "ml", "label": "500 ml", "colour": "White", "pricePaise": 1600, "minPack": 500 },
+        { "capacity": 250, "unit": "ml", "label": "250 ml", "colour": "White", "pricePaise": 1200, "minPack": 500 },
+        { "capacity": 100, "unit": "ml", "label": "100 ml", "colour": "White", "pricePaise": 650, "minPack": 500 },
+        { "capacity": 50, "unit": "ml", "label": "50 ml", "colour": "White", "pricePaise": 550, "minPack": 1000 },
+        { "capacity": 25, "unit": "ml", "label": "25 ml", "colour": "White", "pricePaise": 400, "minPack": 1000 }
+      ],
+      "restrictions": { "madeToOrder": false, "outOfMpOnly": false, "dualNeck": false },
+      "verificationStatus": "needs_review",
+      "reviewNotes": ["Image depicts measurement caps; text does not list Measurement Cap pricing."]
+    },
+    {
+      "entryNumber": 7,
+      "sourcePage": 8,
+      "name": "Crown",
+      "slug": "crown",
+      "modelCode": "APL-CRN",
+      "familyGroup": "crown",
+      "categorySlug": "hdpe-bottles",
+      "subcategory": "Fluted HDPE",
+      "bodyColours": ["White"],
+      "includedComponents": ["Bottle", "Cap", "Inner"],
+      "optionalAccessories": [
+        { "type": "MEASUREMENT_CAP", "label": "Measurement Cap", "state": "REQUIRES_ADMIN_CONFIRMATION" }
+      ],
+      "compatibleCapColours": ["D_BLUE", "L_BLUE", "D_GREEN", "L_GREEN", "PURPLE", "BLACK", "RED", "ORANGE", "G_YELLOW", "WHITE"],
+      "variants": [
+        { "capacity": 1000, "unit": "ml", "label": "1000 ml", "colour": "White", "pricePaise": 2600, "minPack": 250 },
+        { "capacity": 500, "unit": "ml", "label": "500 ml", "colour": "White", "pricePaise": 1600, "minPack": 500 },
+        { "capacity": 250, "unit": "ml", "label": "250 ml", "colour": "White", "pricePaise": 1200, "minPack": 500 },
+        { "capacity": 100, "unit": "ml", "label": "100 ml", "colour": "White", "pricePaise": 660, "minPack": 500 }
+      ],
+      "restrictions": { "madeToOrder": false, "outOfMpOnly": false, "dualNeck": false },
+      "verificationStatus": "needs_review",
+      "reviewNotes": ["100ml listed at 6.6/- (unlike 6.5/- on peer models); Measurement Cap price omitted."]
+    },
+    {
+      "entryNumber": 8,
+      "sourcePage": 9,
+      "name": "Bufro Missile",
+      "slug": "bufro-missile",
+      "modelCode": "APL-BFR",
+      "familyGroup": "bufro-missile",
+      "categorySlug": "hdpe-bottles",
+      "subcategory": "Dome Cap HDPE",
+      "bodyColours": ["White"],
+      "includedComponents": ["Bottle", "Cap", "Inner", "Dom"],
+      "optionalAccessories": [],
+      "compatibleCapColours": ["RED", "L_GREEN", "D_BLUE", "D_GREEN", "WHITE", "ORANGE"],
+      "variants": [
+        { "capacity": 1000, "unit": "ml", "label": "1000 ml", "colour": "White", "pricePaise": 3100, "minPack": 250 },
+        { "capacity": 500, "unit": "ml", "label": "500 ml", "colour": "White", "pricePaise": 2000, "minPack": 500 },
+        { "capacity": 250, "unit": "ml", "label": "250 ml", "colour": "White", "pricePaise": 1600, "minPack": 500 },
+        { "capacity": 100, "unit": "ml", "label": "100 ml", "colour": "White", "pricePaise": 1000, "minPack": 500 },
+        { "capacity": 50, "unit": "ml", "label": "50 ml", "colour": "White", "pricePaise": 900, "minPack": 1000 }
+      ],
+      "restrictions": { "madeToOrder": false, "outOfMpOnly": false, "dualNeck": false },
+      "verificationStatus": "verified",
+      "reviewNotes": []
+    },
+    {
+      "entryNumber": 9,
+      "sourcePage": 10,
+      "name": "Vita",
+      "slug": "vita",
+      "modelCode": "APL-VTA",
+      "familyGroup": "vita",
+      "categorySlug": "hdpe-bottles",
+      "subcategory": "Slant Shoulder HDPE",
+      "bodyColours": ["White"],
+      "includedComponents": ["Bottle", "Cap", "Inner"],
+      "optionalAccessories": [
+        { "type": "MEASUREMENT_CAP", "label": "Measurement Cap", "state": "REQUIRES_ADMIN_CONFIRMATION" }
+      ],
+      "compatibleCapColours": ["D_BLUE", "L_BLUE", "D_GREEN", "L_GREEN", "PURPLE", "BLACK", "RED", "ORANGE", "G_YELLOW", "WHITE"],
+      "variants": [
+        { "capacity": 1000, "unit": "ml", "label": "1000 ml", "colour": "White", "pricePaise": 2600, "minPack": 250 },
+        { "capacity": 500, "unit": "ml", "label": "500 ml", "colour": "White", "pricePaise": 1600, "minPack": 500 },
+        { "capacity": 250, "unit": "ml", "label": "250 ml", "colour": "White", "pricePaise": 1200, "minPack": 500 },
+        { "capacity": 100, "unit": "ml", "label": "100 ml", "colour": "White", "pricePaise": 650, "minPack": 500 },
+        { "capacity": 50, "unit": "ml", "label": "50 ml", "colour": "White", "pricePaise": 550, "minPack": 1000 }
+      ],
+      "restrictions": { "madeToOrder": false, "outOfMpOnly": false, "dualNeck": false },
+      "verificationStatus": "needs_review",
+      "reviewNotes": ["Measurement Cap Extra price omitted."]
+    },
+    {
+      "entryNumber": 10,
+      "sourcePage": 11,
+      "name": "Mono",
+      "slug": "mono",
+      "modelCode": "APL-MNO",
+      "familyGroup": "mono",
+      "categorySlug": "hdpe-bottles",
+      "subcategory": "Heavy Conical Shoulder",
+      "bodyColours": ["White"],
+      "includedComponents": ["Bottle", "Cap", "Inner"],
+      "optionalAccessories": [
+        { "type": "MEASUREMENT_CAP", "label": "Measurement Cap", "state": "REQUIRES_ADMIN_CONFIRMATION" }
+      ],
+      "compatibleCapColours": ["D_BLUE", "L_BLUE", "D_GREEN", "L_GREEN", "PURPLE", "BLACK", "RED", "ORANGE", "G_YELLOW", "WHITE"],
+      "variants": [
+        { "capacity": 1000, "unit": "ml", "label": "1000 ml", "colour": "White", "pricePaise": 3000, "minPack": 250 },
+        { "capacity": 500, "unit": "ml", "label": "500 ml", "colour": "White", "pricePaise": 2000, "minPack": 500 },
+        { "capacity": 250, "unit": "ml", "label": "250 ml", "colour": "White", "pricePaise": 1500, "minPack": 500 },
+        { "capacity": 100, "unit": "ml", "label": "100 ml", "colour": "White", "pricePaise": 700, "minPack": 500 },
+        { "capacity": 50, "unit": "ml", "label": "50 ml", "colour": "White", "pricePaise": 600, "minPack": 1000 }
+      ],
+      "restrictions": { "madeToOrder": false, "outOfMpOnly": false, "dualNeck": false },
+      "verificationStatus": "needs_review",
+      "reviewNotes": ["Measurement Cap Extra price omitted."]
+    },
+    {
+      "entryNumber": 11,
+      "sourcePage": 12,
+      "name": "IBM Shape (Heavy)",
+      "slug": "ibm-shape-heavy",
+      "modelCode": "APL-IBM-HVY",
+      "familyGroup": "ibm-shape-heavy",
+      "categorySlug": "hdpe-bottles",
+      "subcategory": "Heavy Duty Round",
+      "bodyColours": ["White"],
+      "includedComponents": ["Bottle", "Cap"],
+      "optionalAccessories": [
+        { "type": "MEASUREMENT_CAP", "label": "Measurement Cap", "state": "REQUIRES_ADMIN_CONFIRMATION" },
+        { "type": "WAD", "label": "Wad", "state": "REQUIRES_ADMIN_CONFIRMATION" }
+      ],
+      "compatibleCapColours": ["D_BLUE", "L_BLUE", "D_GREEN", "L_GREEN", "PURPLE", "BLACK", "RED", "ORANGE", "G_YELLOW", "WHITE"],
+      "variants": [
+        { "capacity": 1000, "unit": "ml", "label": "1000 ml", "colour": "White", "weightGm": "105+", "pricePaise": 2650, "minPack": 250 },
+        { "capacity": 500, "unit": "ml", "label": "500 ml", "colour": "White", "weightGm": "62+", "pricePaise": 1650, "minPack": 500 },
+        { "capacity": 250, "unit": "ml", "label": "250 ml", "colour": "White", "weightGm": "42+", "pricePaise": 1150, "minPack": 500 },
+        { "capacity": 100, "unit": "ml", "label": "100 ml", "colour": "White", "weightGm": "23+", "pricePaise": 750, "minPack": 500 },
+        { "capacity": 50, "unit": "ml", "label": "50 ml", "colour": "White", "weightGm": "17+", "pricePaise": 650, "minPack": 1000 }
+      ],
+      "restrictions": { "madeToOrder": false, "outOfMpOnly": false, "dualNeck": false },
+      "verificationStatus": "needs_review",
+      "reviewNotes": ["Measure Cap & Wad Extra prices omitted; no inner included."]
+    },
+    {
+      "entryNumber": 12,
+      "sourcePage": 13,
+      "name": "Briyo",
+      "slug": "briyo",
+      "modelCode": "APL-BRY",
+      "familyGroup": "briyo",
+      "categorySlug": "hdpe-bottles",
+      "subcategory": "Textured Shoulder HDPE",
+      "bodyColours": ["White", "Gold"],
+      "includedComponents": ["Bottle", "Cap", "Inner"],
+      "optionalAccessories": [
+        { "type": "MEASUREMENT_CAP", "label": "Measurement Cap", "state": "REQUIRES_ADMIN_CONFIRMATION" }
+      ],
+      "compatibleCapColours": ["D_BLUE", "L_BLUE", "D_GREEN", "L_GREEN", "PURPLE", "BLACK", "RED", "ORANGE", "G_YELLOW", "WHITE"],
+      "variants": [
+        { "capacity": 1000, "unit": "ml", "label": "1000 ml", "colour": "White", "pricePaise": 2600, "minPack": 250 },
+        { "capacity": 500, "unit": "ml", "label": "500 ml", "colour": "White", "pricePaise": 1600, "minPack": 500 },
+        { "capacity": 250, "unit": "ml", "label": "250 ml", "colour": "White", "pricePaise": 1200, "minPack": 500 },
+        { "capacity": 100, "unit": "ml", "label": "100 ml", "colour": "White", "pricePaise": 650, "minPack": 500 },
+        { "capacity": 50, "unit": "ml", "label": "50 ml", "colour": "White", "pricePaise": 550, "minPack": 1000 },
+        { "capacity": 25, "unit": "ml", "label": "25 ml", "colour": "White", "pricePaise": 400, "minPack": 1000 },
+        { "capacity": 1000, "unit": "ml", "label": "1000 ml", "colour": "Gold", "pricePaise": 2800, "minPack": 250 },
+        { "capacity": 500, "unit": "ml", "label": "500 ml", "colour": "Gold", "pricePaise": 1800, "minPack": 500 },
+        { "capacity": 250, "unit": "ml", "label": "250 ml", "colour": "Gold", "pricePaise": 1400, "minPack": 500 },
+        { "capacity": 100, "unit": "ml", "label": "100 ml", "colour": "Gold", "pricePaise": 750, "minPack": 500 },
+        { "capacity": 50, "unit": "ml", "label": "50 ml", "colour": "Gold", "pricePaise": 650, "minPack": 1000 },
+        { "capacity": 25, "unit": "ml", "label": "25 ml", "colour": "Gold", "pricePaise": 500, "minPack": 1000 }
+      ],
+      "restrictions": { "madeToOrder": false, "outOfMpOnly": false, "dualNeck": false },
+      "verificationStatus": "needs_review",
+      "reviewNotes": ["Measurement Cap Extra price omitted."]
+    },
+    {
+      "entryNumber": 13,
+      "sourcePage": 14,
+      "name": "Pari",
+      "slug": "pari",
+      "modelCode": "APL-PRI",
+      "familyGroup": "pari",
+      "categorySlug": "hdpe-bottles",
+      "subcategory": "Ringed HDPE",
+      "bodyColours": ["White"],
+      "includedComponents": ["Bottle", "Cap", "Inner"],
+      "optionalAccessories": [
+        { "type": "MEASUREMENT_CAP", "label": "Measurement Cap", "state": "REQUIRES_ADMIN_CONFIRMATION" }
+      ],
+      "compatibleCapColours": ["D_BLUE", "L_BLUE", "D_GREEN", "L_GREEN", "PURPLE", "BLACK", "RED", "ORANGE", "G_YELLOW", "WHITE"],
+      "variants": [
+        { "capacity": 1000, "unit": "ml", "label": "1000 ml", "colour": "White", "pricePaise": 2600, "minPack": 250 },
+        { "capacity": 500, "unit": "ml", "label": "500 ml", "colour": "White", "pricePaise": 1600, "minPack": 500 },
+        { "capacity": 250, "unit": "ml", "label": "250 ml", "colour": "White", "pricePaise": 1200, "minPack": 500 },
+        { "capacity": 150, "unit": "ml", "label": "150 ml", "colour": "White", "pricePaise": 750, "minPack": 500, "packingAmbiguous": true },
+        { "capacity": 100, "unit": "ml", "label": "100 ml", "colour": "White", "pricePaise": 650, "minPack": 500 },
+        { "capacity": 50, "unit": "ml", "label": "50 ml", "colour": "White", "pricePaise": 550, "minPack": 1000 },
+        { "capacity": 30, "unit": "ml", "label": "30 ml", "colour": "White", "pricePaise": 350, "minPack": 1000, "packingAmbiguous": true }
+      ],
+      "restrictions": { "madeToOrder": false, "outOfMpOnly": false, "dualNeck": false },
+      "verificationStatus": "needs_review",
+      "reviewNotes": ["150ml and 30ml packing rules missing on Page 46; Measurement Cap price omitted."]
+    },
+    {
+      "entryNumber": 14,
+      "sourcePage": 15,
+      "name": "Pari Pearl",
+      "slug": "pari-pearl",
+      "modelCode": "APL-PRI-PRL",
+      "familyGroup": "pari",
+      "categorySlug": "hdpe-bottles",
+      "subcategory": "Ringed HDPE",
+      "bodyColours": ["Pearl"],
+      "includedComponents": ["Bottle", "Cap", "Inner"],
+      "optionalAccessories": [
+        { "type": "MEASUREMENT_CAP", "label": "Measurement Cap", "state": "REQUIRES_ADMIN_CONFIRMATION" }
+      ],
+      "compatibleCapColours": ["WHITE", "D_GREEN", "L_GREEN", "RED", "D_BLUE", "PURPLE", "ORANGE", "G_YELLOW", "L_BLUE", "BLACK"],
+      "variants": [
+        { "capacity": 1000, "unit": "ml", "label": "1000 ml", "colour": "Pearl", "pricePaise": 2700, "minPack": 250 },
+        { "capacity": 500, "unit": "ml", "label": "500 ml", "colour": "Pearl", "pricePaise": 1700, "minPack": 500 },
+        { "capacity": 250, "unit": "ml", "label": "250 ml", "colour": "Pearl", "pricePaise": 1300, "minPack": 500 },
+        { "capacity": 150, "unit": "ml", "label": "150 ml", "colour": "Pearl", "pricePaise": 850, "minPack": 500, "packingAmbiguous": true },
+        { "capacity": 100, "unit": "ml", "label": "100 ml", "colour": "Pearl", "pricePaise": 700, "minPack": 500 },
+        { "capacity": 50, "unit": "ml", "label": "50 ml", "colour": "Pearl", "pricePaise": 600, "minPack": 1000 },
+        { "capacity": 30, "unit": "ml", "label": "30 ml", "colour": "Pearl", "pricePaise": 400, "minPack": 1000, "packingAmbiguous": true }
+      ],
+      "restrictions": { "madeToOrder": false, "outOfMpOnly": false, "dualNeck": false },
+      "verificationStatus": "needs_review",
+      "reviewNotes": ["Can merge with Pari as Pearl colour; 150ml/30ml packing omitted on Page 46."]
+    },
+    {
+      "entryNumber": 15,
+      "sourcePage": 16,
+      "name": "Geetam Square",
+      "slug": "geetam-square",
+      "modelCode": "APL-GTM-SQ",
+      "familyGroup": "geetam-square",
+      "categorySlug": "hdpe-bottles",
+      "subcategory": "Square HDPE",
+      "bodyColours": ["White"],
+      "includedComponents": ["Bottle", "Cap", "Inner"],
+      "optionalAccessories": [
+        { "type": "MEASUREMENT_CAP", "label": "Measurement Cap", "state": "REQUIRES_ADMIN_CONFIRMATION" }
+      ],
+      "compatibleCapColours": ["D_BLUE", "L_BLUE", "D_GREEN", "L_GREEN", "PURPLE", "BLACK", "RED", "ORANGE", "G_YELLOW", "WHITE"],
+      "variants": [
+        { "capacity": 1000, "unit": "ml", "label": "1000 ml", "colour": "White", "pricePaise": 2600, "minPack": 250 },
+        { "capacity": 500, "unit": "ml", "label": "500 ml", "colour": "White", "pricePaise": 1600, "minPack": 500 },
+        { "capacity": 250, "unit": "ml", "label": "250 ml", "colour": "White", "pricePaise": 1200, "minPack": 500 },
+        { "capacity": 100, "unit": "ml", "label": "100 ml", "colour": "White", "pricePaise": 650, "minPack": 500 },
+        { "capacity": 50, "unit": "ml", "label": "50 ml", "colour": "White", "pricePaise": 550, "minPack": 1000 }
+      ],
+      "restrictions": { "madeToOrder": false, "outOfMpOnly": false, "dualNeck": false },
+      "verificationStatus": "needs_review",
+      "reviewNotes": ["Measurement Cap Extra price omitted."]
+    },
+    {
+      "entryNumber": 16,
+      "sourcePage": 17,
+      "name": "Greta",
+      "slug": "greta",
+      "modelCode": "APL-GRT",
+      "familyGroup": "greta",
+      "categorySlug": "hdpe-bottles",
+      "subcategory": "Square Shoulder HDPE",
+      "bodyColours": ["White"],
+      "includedComponents": ["Bottle", "Cap", "Inner"],
+      "optionalAccessories": [
+        { "type": "MEASUREMENT_CAP", "label": "Measurement Cap", "state": "REQUIRES_ADMIN_CONFIRMATION" }
+      ],
+      "compatibleCapColours": ["D_BLUE", "L_BLUE", "D_GREEN", "L_GREEN", "PURPLE", "BLACK", "RED", "ORANGE", "G_YELLOW", "WHITE"],
+      "variants": [
+        { "capacity": 500, "unit": "ml", "label": "500 ml", "colour": "White", "pricePaise": 1600, "minPack": 500 },
+        { "capacity": 250, "unit": "ml", "label": "250 ml", "colour": "White", "pricePaise": 1200, "minPack": 500 },
+        { "capacity": 100, "unit": "ml", "label": "100 ml", "colour": "White", "pricePaise": 650, "minPack": 500 },
+        { "capacity": 50, "unit": "ml", "label": "50 ml", "colour": "White", "pricePaise": 550, "minPack": 1000 },
+        { "capacity": 25, "unit": "ml", "label": "25 ml", "colour": "White", "pricePaise": 400, "minPack": 1000 }
+      ],
+      "restrictions": { "madeToOrder": false, "outOfMpOnly": false, "dualNeck": false },
+      "verificationStatus": "needs_review",
+      "reviewNotes": ["Measurement Cap Extra price omitted."]
+    },
+    {
+      "entryNumber": 17,
+      "sourcePage": 18,
+      "name": "Apsa Square",
+      "slug": "apsa-square",
+      "modelCode": "APL-APS-SQ",
+      "familyGroup": "apsa-square",
+      "categorySlug": "hdpe-bottles",
+      "subcategory": "Square HDPE",
+      "bodyColours": ["White"],
+      "includedComponents": ["Bottle", "Cap", "Inner"],
+      "optionalAccessories": [
+        { "type": "MEASUREMENT_CAP", "label": "Measurement Cap", "state": "REQUIRES_ADMIN_CONFIRMATION" }
+      ],
+      "compatibleCapColours": ["D_BLUE", "L_BLUE", "D_GREEN", "L_GREEN", "PURPLE", "BLACK", "RED", "ORANGE", "G_YELLOW", "WHITE"],
+      "variants": [
+        { "capacity": 1000, "unit": "ml", "label": "1000 ml", "colour": "White", "pricePaise": 2600, "minPack": 250 },
+        { "capacity": 500, "unit": "ml", "label": "500 ml", "colour": "White", "pricePaise": 1600, "minPack": 500 },
+        { "capacity": 250, "unit": "ml", "label": "250 ml", "colour": "White", "pricePaise": 1200, "minPack": 500 },
+        { "capacity": 100, "unit": "ml", "label": "100 ml", "colour": "White", "pricePaise": 650, "minPack": 500 },
+        { "capacity": 50, "unit": "ml", "label": "50 ml", "colour": "White", "pricePaise": 550, "minPack": 1000 }
+      ],
+      "restrictions": { "madeToOrder": false, "outOfMpOnly": false, "dualNeck": false },
+      "verificationStatus": "needs_review",
+      "reviewNotes": ["Measurement Cap Extra price omitted."]
+    },
+    {
+      "entryNumber": 18,
+      "sourcePage": 19,
+      "name": "BASF Square",
+      "slug": "basf-square",
+      "modelCode": "APL-BSF-SQ",
+      "familyGroup": "basf-square",
+      "categorySlug": "hdpe-bottles",
+      "subcategory": "Square HDPE",
+      "bodyColours": ["White", "Pearl"],
+      "includedComponents": ["Bottle", "Cap", "Inner"],
+      "optionalAccessories": [
+        { "type": "MEASUREMENT_CAP", "label": "Measurement Cap", "state": "REQUIRES_ADMIN_CONFIRMATION" }
+      ],
+      "compatibleCapColours": ["D_BLUE", "L_BLUE", "D_GREEN", "L_GREEN", "PURPLE", "BLACK", "RED", "ORANGE", "G_YELLOW", "WHITE"],
+      "variants": [
+        { "capacity": 1000, "unit": "ml", "label": "1000 ml", "colour": "White", "pricePaise": 2600, "minPack": 250 },
+        { "capacity": 500, "unit": "ml", "label": "500 ml", "colour": "White", "pricePaise": 1600, "minPack": 500 },
+        { "capacity": 250, "unit": "ml", "label": "250 ml", "colour": "White", "pricePaise": 1200, "minPack": 500 },
+        { "capacity": 100, "unit": "ml", "label": "100 ml", "colour": "White", "pricePaise": 650, "minPack": 500 },
+        { "capacity": 50, "unit": "ml", "label": "50 ml", "colour": "White", "pricePaise": 550, "minPack": 1000 },
+        { "capacity": 1000, "unit": "ml", "label": "1000 ml", "colour": "Pearl", "pricePaise": 2700, "minPack": 250 },
+        { "capacity": 500, "unit": "ml", "label": "500 ml", "colour": "Pearl", "pricePaise": 1700, "minPack": 500 },
+        { "capacity": 250, "unit": "ml", "label": "250 ml", "colour": "Pearl", "pricePaise": 1300, "minPack": 500 },
+        { "capacity": 100, "unit": "ml", "label": "100 ml", "colour": "Pearl", "pricePaise": 750, "minPack": 500 },
+        { "capacity": 50, "unit": "ml", "label": "50 ml", "colour": "Pearl", "pricePaise": 650, "minPack": 1000 }
+      ],
+      "restrictions": { "madeToOrder": false, "outOfMpOnly": false, "dualNeck": false },
+      "verificationStatus": "needs_review",
+      "reviewNotes": ["Photo shows gold-toned bottle alongside white/pearl; confirm if Gold variant exists."]
+    },
+    {
+      "entryNumber": 19,
+      "sourcePage": 20,
+      "name": "Cora Dom",
+      "slug": "cora-dom",
+      "modelCode": "APL-COR-DM",
+      "familyGroup": "cora",
+      "categorySlug": "hdpe-bottles",
+      "subcategory": "Conical Specialty",
+      "bodyColours": ["Pearl"],
+      "includedComponents": ["Bottle", "Cap", "Measurement Cap", "Wad"],
+      "optionalAccessories": [],
+      "compatibleCapColours": ["RED", "D_BLUE", "D_GREEN", "L_GREEN", "WHITE"],
+      "variants": [
+        { "capacity": 300, "unit": "ml", "label": "300 ml", "colour": "Pearl", "pricePaise": 1100, "minPack": 500, "packingAmbiguous": true },
+        { "capacity": 150, "unit": "ml", "label": "150 ml", "colour": "Pearl", "pricePaise": 900, "minPack": 500, "packingAmbiguous": true },
+        { "capacity": 60, "unit": "ml", "label": "60 ml", "colour": "Pearl", "pricePaise": 600, "minPack": 1000, "packingAmbiguous": true },
+        { "capacity": 30, "unit": "ml", "label": "30 ml", "colour": "Pearl", "pricePaise": 500, "minPack": 1000, "packingAmbiguous": true }
+      ],
+      "restrictions": { "madeToOrder": false, "outOfMpOnly": false, "dualNeck": false },
+      "verificationStatus": "needs_review",
+      "reviewNotes": ["300/150/60/30ml packing quantities not explicitly on Page 46."]
+    },
+    {
+      "entryNumber": 20,
+      "sourcePage": 21,
+      "name": "Cora Old",
+      "slug": "cora-old",
+      "modelCode": "APL-COR-OLD",
+      "familyGroup": "cora",
+      "categorySlug": "hdpe-bottles",
+      "subcategory": "Specialty Fluted Base",
+      "bodyColours": ["White"],
+      "includedComponents": ["Bottle", "Cap", "Inner", "Measurement Cap", "Wad"],
+      "optionalAccessories": [],
+      "compatibleCapColours": ["PURPLE", "WHITE", "D_BLUE", "D_GREEN", "RED"],
+      "variants": [
+        { "capacity": 600, "unit": "ml", "label": "600 ml", "colour": "White", "pricePaise": 1800, "minPack": 500, "packingAmbiguous": true },
+        { "capacity": 300, "unit": "ml", "label": "300 ml", "colour": "White", "pricePaise": 1300, "minPack": 500, "packingAmbiguous": true },
+        { "capacity": 150, "unit": "ml", "label": "150 ml", "colour": "White", "pricePaise": 1100, "minPack": 500, "packingAmbiguous": true },
+        { "capacity": 120, "unit": "ml", "label": "120 ml", "colour": "White", "pricePaise": 1000, "minPack": 500, "packingAmbiguous": true },
+        { "capacity": 60, "unit": "ml", "label": "60 ml", "colour": "White", "pricePaise": 600, "minPack": 1000, "packingAmbiguous": true },
+        { "capacity": 30, "unit": "ml", "label": "30 ml", "colour": "White", "pricePaise": 500, "minPack": 1000, "packingAmbiguous": true },
+        { "capacity": 15, "unit": "ml", "label": "15 ml", "colour": "White", "pricePaise": 400, "minPack": 1000 }
+      ],
+      "restrictions": { "madeToOrder": false, "outOfMpOnly": false, "dualNeck": false },
+      "verificationStatus": "needs_review",
+      "reviewNotes": ["600/300/150/120/60/30ml packing quantities not explicitly on Page 46."]
+    },
+    {
+      "entryNumber": 21,
+      "sourcePage": 22,
+      "name": "Speedo",
+      "slug": "speedo",
+      "modelCode": "APL-SPD",
+      "familyGroup": "speedo",
+      "categorySlug": "hdpe-bottles",
+      "subcategory": "Tapered Neck HDPE",
+      "bodyColours": ["White", "Black"],
+      "includedComponents": ["Bottle", "Cap", "Inner"],
+      "optionalAccessories": [
+        { "type": "MEASUREMENT_CAP", "label": "Measurement Cap", "state": "OPTIONAL_EXTRA", "priceByCapacityPaise": { "1000 ml": 150, "500 ml": 150, "250 ml": 150, "150 ml": 100, "100 ml": 100, "50 ml": 100, "25 ml": 100 } },
+        { "type": "WAD", "label": "Wad", "state": "REQUIRES_ADMIN_CONFIRMATION" }
+      ],
+      "compatibleCapColours": ["D_BLUE", "L_BLUE", "D_GREEN", "L_GREEN", "PURPLE", "BLACK", "RED", "ORANGE", "G_YELLOW", "WHITE"],
+      "variants": [
+        { "capacity": 1000, "unit": "ml", "label": "1 Ltr", "colour": "White", "pricePaise": 2600, "minPack": 250 },
+        { "capacity": 500, "unit": "ml", "label": "500 ml", "colour": "White", "pricePaise": 1600, "minPack": 500 },
+        { "capacity": 250, "unit": "ml", "label": "250 ml", "colour": "White", "pricePaise": 1200, "minPack": 500 },
+        { "capacity": 150, "unit": "ml", "label": "150 ml", "colour": "White", "pricePaise": 750, "minPack": 500, "packingAmbiguous": true },
+        { "capacity": 100, "unit": "ml", "label": "100 ml", "colour": "White", "pricePaise": 650, "minPack": 500 },
+        { "capacity": 50, "unit": "ml", "label": "50 ml", "colour": "White", "pricePaise": 550, "minPack": 1000 },
+        { "capacity": 25, "unit": "ml", "label": "25 ml", "colour": "White", "pricePaise": 400, "minPack": 1000 },
+        { "capacity": 1000, "unit": "ml", "label": "1 Ltr", "colour": "Black", "pricePaise": 2700, "minPack": 250 },
+        { "capacity": 500, "unit": "ml", "label": "500 ml", "colour": "Black", "pricePaise": 1700, "minPack": 500 },
+        { "capacity": 250, "unit": "ml", "label": "250 ml", "colour": "Black", "pricePaise": 1300, "minPack": 500 },
+        { "capacity": 150, "unit": "ml", "label": "150 ml", "colour": "Black", "pricePaise": 800, "minPack": 500, "packingAmbiguous": true },
+        { "capacity": 100, "unit": "ml", "label": "100 ml", "colour": "Black", "pricePaise": 700, "minPack": 500 },
+        { "capacity": 50, "unit": "ml", "label": "50 ml", "colour": "Black", "pricePaise": 600, "minPack": 1000 },
+        { "capacity": 25, "unit": "ml", "label": "25 ml", "colour": "Black", "pricePaise": 450, "minPack": 1000 }
+      ],
+      "restrictions": { "madeToOrder": false, "outOfMpOnly": false, "dualNeck": false },
+      "verificationStatus": "needs_review",
+      "reviewNotes": ["Wad extra price omitted; 150ml packing missing from Page 46."]
+    },
+    {
+      "entryNumber": 22,
+      "sourcePage": 23,
+      "name": "Single Neck",
+      "slug": "single-neck",
+      "modelCode": "APL-SNK",
+      "familyGroup": "single-neck",
+      "categorySlug": "single-and-twin-neck-bottles",
+      "subcategory": "Dosing Chamber Bottle",
+      "bodyColours": ["Natural"],
+      "includedComponents": ["Bottle", "Cap", "Inner", "Measurement Cap", "Wad"],
+      "optionalAccessories": [],
+      "compatibleCapColours": ["L_GREEN", "D_GREEN", "WHITE", "D_BLUE", "RED"],
+      "variants": [
+        { "capacity": 1000, "unit": "ml", "label": "1000 ml", "colour": "Natural", "pricePaise": 2600, "minPack": 250 },
+        { "capacity": 500, "unit": "ml", "label": "500 ml", "colour": "Natural", "pricePaise": 1900, "minPack": 500 },
+        { "capacity": 250, "unit": "ml", "label": "250 ml", "colour": "Natural", "pricePaise": 1300, "minPack": 500 },
+        { "capacity": 100, "unit": "ml", "label": "100 ml", "colour": "Natural", "pricePaise": 1100, "minPack": 500 },
+        { "capacity": 50, "unit": "ml", "label": "50 ml", "colour": "Natural", "pricePaise": 900, "minPack": 1000 }
+      ],
+      "restrictions": { "madeToOrder": false, "outOfMpOnly": false, "dualNeck": false },
+      "verificationStatus": "verified",
+      "reviewNotes": []
+    },
+    {
+      "entryNumber": 23,
+      "sourcePage": 24,
+      "name": "Twin Neck",
+      "slug": "twin-neck",
+      "modelCode": "APL-TNK",
+      "familyGroup": "twin-neck",
+      "categorySlug": "single-and-twin-neck-bottles",
+      "subcategory": "Dual Chamber Dosing Bottle",
+      "bodyColours": ["Natural"],
+      "includedComponents": ["Bottle", "Cap", "Inner"],
+      "optionalAccessories": [
+        { "type": "MEASUREMENT_CAP", "label": "Measurement Cap", "state": "OPTIONAL_EXTRA", "flatPricePaise": 100 },
+        { "type": "WAD", "label": "Wad", "state": "OPTIONAL_EXTRA", "flatPricePaise": 50 }
+      ],
+      "compatibleCapColours": ["L_GREEN", "D_GREEN", "WHITE", "D_BLUE", "RED"],
+      "variants": [
+        { "capacity": 500, "unit": "ml", "label": "500 ml", "colour": "Natural", "pricePaise": 2200, "minPack": 500 },
+        { "capacity": 250, "unit": "ml", "label": "250 ml", "colour": "Natural", "pricePaise": 1700, "minPack": 500 },
+        { "capacity": 100, "unit": "ml", "label": "100 ml", "colour": "Natural", "pricePaise": 1300, "minPack": 500 }
+      ],
+      "restrictions": { "madeToOrder": false, "outOfMpOnly": false, "dualNeck": true },
+      "verificationStatus": "needs_review",
+      "reviewNotes": ["Confirm if Dual Neck requires two caps per bottle and separate primary/dosing neck cap colour selection."]
+    },
+    {
+      "entryNumber": 24,
+      "sourcePage": 25,
+      "name": "Proton Regular",
+      "slug": "proton-regular",
+      "modelCode": "APL-PRT",
+      "familyGroup": "proton-regular",
+      "categorySlug": "small-bottles-and-dibbies",
+      "subcategory": "Micro Bottles",
+      "bodyColours": ["White"],
+      "includedComponents": ["Bottle", "Cap", "Inner"],
+      "optionalAccessories": [
+        { "type": "MEASUREMENT_CAP", "label": "Measurement Cap", "state": "REQUIRES_ADMIN_CONFIRMATION" }
+      ],
+      "compatibleCapColours": ["WHITE", "L_GREEN", "D_GREEN", "PURPLE", "D_BLUE", "RED", "ORANGE", "G_YELLOW", "BLACK", "L_BLUE"],
+      "variants": [
+        { "capacity": 25, "unit": "ml", "label": "25 ml", "colour": "White", "pricePaise": 350, "minPack": 1000 },
+        { "capacity": 20, "unit": "ml", "label": "20 ml", "colour": "White", "pricePaise": 300, "minPack": 1000 },
+        { "capacity": 15, "unit": "ml", "label": "15 ml", "colour": "White", "pricePaise": 300, "minPack": 1000 },
+        { "capacity": 10, "unit": "ml", "label": "10 ml", "colour": "White", "pricePaise": 300, "minPack": 1000 }
+      ],
+      "restrictions": { "madeToOrder": false, "outOfMpOnly": false, "dualNeck": false },
+      "verificationStatus": "needs_review",
+      "reviewNotes": ["Measurement Cap Extra price omitted."]
+    },
+    {
+      "entryNumber": 25,
+      "sourcePage": 26,
+      "name": "Nutron",
+      "slug": "nutron",
+      "modelCode": "APL-NTR",
+      "familyGroup": "nutron",
+      "categorySlug": "small-bottles-and-dibbies",
+      "subcategory": "Micro Bottles",
+      "bodyColours": ["White"],
+      "includedComponents": ["Bottle", "Cap"],
+      "optionalAccessories": [
+        { "type": "MEASUREMENT_CAP", "label": "Measurement Cap", "state": "REQUIRES_ADMIN_CONFIRMATION" },
+        { "type": "INDUCTION_SEAL", "label": "Induction Seal", "state": "REQUIRES_ADMIN_CONFIRMATION" }
+      ],
+      "compatibleCapColours": ["WHITE", "L_GREEN", "D_GREEN", "RED", "D_BLUE", "ORANGE", "G_YELLOW"],
+      "variants": [
+        { "capacity": 50, "unit": "ml", "label": "50 ml", "colour": "White", "pricePaise": 350, "minPack": 1000 },
+        { "capacity": 25, "unit": "ml", "label": "25 ml", "colour": "White", "pricePaise": 325, "minPack": 1000 },
+        { "capacity": 20, "unit": "ml", "label": "20 ml", "colour": "White", "pricePaise": 300, "minPack": 1000 },
+        { "capacity": 15, "unit": "ml", "label": "15 ml", "colour": "White", "pricePaise": 300, "minPack": 1000 }
+      ],
+      "restrictions": { "madeToOrder": false, "outOfMpOnly": false, "dualNeck": false },
+      "verificationStatus": "needs_review",
+      "reviewNotes": ["Caption '(Mesure Cap+Indction)' ambiguous: clarify if included or extra and confirm pricing."]
+    },
+    {
+      "entryNumber": 26,
+      "sourcePage": 27,
+      "name": "Mozo",
+      "slug": "mozo",
+      "modelCode": "APL-MZO",
+      "familyGroup": "mozo",
+      "categorySlug": "large-containers",
+      "subcategory": "Jerry Can / Handle Containers",
+      "bodyColours": ["White"],
+      "includedComponents": ["Bottle", "Cap", "Inner"],
+      "optionalAccessories": [
+        { "type": "MEASUREMENT_CAP", "label": "Measurement Cap", "state": "REQUIRES_ADMIN_CONFIRMATION" }
+      ],
+      "compatibleCapColours": ["WHITE", "L_GREEN", "D_GREEN", "RED", "D_BLUE", "ORANGE", "G_YELLOW"],
+      "variants": [
+        { "capacity": 5, "unit": "litre", "label": "5 Ltr", "colour": "White", "pricePaise": 6500, "minPack": 50, "packingAmbiguous": true },
+        { "capacity": 1000, "unit": "ml", "label": "1 Ltr", "colour": "White", "pricePaise": 2600, "minPack": 250 },
+        { "capacity": 500, "unit": "ml", "label": "500 ml", "colour": "White", "pricePaise": 1600, "minPack": 500 },
+        { "capacity": 250, "unit": "ml", "label": "250 ml", "colour": "White", "pricePaise": 1200, "minPack": 500 },
+        { "capacity": 100, "unit": "ml", "label": "100 ml", "colour": "White", "pricePaise": 700, "minPack": 500 }
+      ],
+      "restrictions": { "madeToOrder": false, "outOfMpOnly": false, "dualNeck": false },
+      "verificationStatus": "needs_review",
+      "reviewNotes": ["CONFLICT: 5 Ltr is 65/- on Page 27 vs 64/- on Page 28; 5 Ltr min packing missing on Page 46."]
+    },
+    {
+      "entryNumber": 27,
+      "sourcePage": 28,
+      "name": "Mozo Large Capacity",
+      "slug": "mozo-large-capacity",
+      "modelCode": "APL-MZO-LG",
+      "familyGroup": "mozo",
+      "categorySlug": "large-containers",
+      "subcategory": "Jerry Can / Handle Containers",
+      "bodyColours": ["White"],
+      "includedComponents": ["Bottle", "Cap", "Inner"],
+      "optionalAccessories": [
+        { "type": "MEASUREMENT_CAP", "label": "Measurement Cap", "state": "REQUIRES_ADMIN_CONFIRMATION" }
+      ],
+      "compatibleCapColours": ["WHITE", "L_GREEN", "D_GREEN", "RED", "D_BLUE"],
+      "variants": [
+        { "capacity": 5, "unit": "litre", "label": "5 Ltr", "colour": "White", "pricePaise": 6400, "minPack": 50, "packingAmbiguous": true },
+        { "capacity": 4, "unit": "litre", "label": "4 Ltr", "colour": "White", "pricePaise": 4800, "minPack": 50, "packingAmbiguous": true },
+        { "capacity": 3, "unit": "litre", "label": "3 Ltr", "colour": "White", "pricePaise": 4200, "minPack": 100, "packingAmbiguous": true },
+        { "capacity": 2, "unit": "litre", "label": "2 Ltr", "colour": "White", "pricePaise": 3300, "minPack": 100, "packingAmbiguous": true }
+      ],
+      "restrictions": { "madeToOrder": false, "outOfMpOnly": false, "dualNeck": false },
+      "verificationStatus": "needs_review",
+      "reviewNotes": ["CONFLICT: 5 Ltr listed at 64/- vs 65/- on Page 27; 2L/3L/4L/5L min packing missing on Page 46."]
+    },
+    {
+      "entryNumber": 28,
+      "sourcePage": 29,
+      "name": "Ema Plain + Flat Dom",
+      "slug": "ema-plain-flat-dom",
+      "modelCode": "APL-EMA-PF",
+      "familyGroup": "ema-plain-flat-dom",
+      "categorySlug": "powder-boxes",
+      "subcategory": "Ema Series Boxes",
+      "bodyColours": ["White"],
+      "includedComponents": ["Bottle", "Cap", "Dom", "Spoon"],
+      "optionalAccessories": [
+        { "type": "FOIL", "label": "Foil", "state": "REQUIRES_ADMIN_CONFIRMATION" },
+        { "type": "WAD", "label": "Wad", "state": "REQUIRES_ADMIN_CONFIRMATION" }
+      ],
+      "compatibleCapColours": ["L_GREEN", "WHITE", "ORANGE", "RED"],
+      "variants": [
+        { "capacity": 250, "unit": "gm", "label": "250 gm", "colour": "White", "pricePaise": 1800, "minPack": 500 },
+        { "capacity": 100, "unit": "gm", "label": "100 gm", "colour": "White", "pricePaise": 1300, "minPack": 500 },
+        { "capacity": 50, "unit": "gm", "label": "50 gm", "colour": "White", "pricePaise": 1100, "minPack": 500 }
+      ],
+      "restrictions": { "madeToOrder": false, "outOfMpOnly": false, "dualNeck": false },
+      "verificationStatus": "needs_review",
+      "reviewNotes": ["Foil/Wad extra prices omitted."]
+    },
+    {
+      "entryNumber": 29,
+      "sourcePage": 30,
+      "name": "Ema Gold Box",
+      "slug": "ema-gold-box",
+      "modelCode": "APL-EMA-GLD",
+      "familyGroup": "ema-gold-box",
+      "categorySlug": "powder-boxes",
+      "subcategory": "Ema Series Boxes",
+      "bodyColours": ["White"],
+      "includedComponents": ["Bottle", "Cap", "Dom", "Spoon"],
+      "optionalAccessories": [
+        { "type": "FOIL", "label": "Foil", "state": "REQUIRES_ADMIN_CONFIRMATION" },
+        { "type": "WAD", "label": "Wad", "state": "REQUIRES_ADMIN_CONFIRMATION" }
+      ],
+      "compatibleCapColours": ["ORANGE", "RED", "D_GREEN", "WHITE"],
+      "variants": [
+        { "capacity": 1, "unit": "kg", "label": "1 kg", "colour": "White", "pricePaise": 3100, "minPack": 150 },
+        { "capacity": 500, "unit": "gm", "label": "500 gm", "colour": "White", "pricePaise": 2700, "minPack": 250 },
+        { "capacity": 250, "unit": "gm", "label": "250 gm", "colour": "White", "pricePaise": 1800, "minPack": 500 },
+        { "capacity": 100, "unit": "gm", "label": "100 gm", "colour": "White", "pricePaise": 1300, "minPack": 500 },
+        { "capacity": 50, "unit": "gm", "label": "50 gm", "colour": "White", "pricePaise": 1100, "minPack": 500 }
+      ],
+      "restrictions": { "madeToOrder": false, "outOfMpOnly": false, "dualNeck": false },
+      "verificationStatus": "needs_review",
+      "reviewNotes": ["Foil/Wad extra prices omitted."]
+    },
+    {
+      "entryNumber": 30,
+      "sourcePage": 31,
+      "name": "Humic Powder Black Box",
+      "slug": "humic-powder-black-box",
+      "modelCode": "APL-HMC-BLK",
+      "familyGroup": "humic-powder-box",
+      "categorySlug": "powder-boxes",
+      "subcategory": "Humic Series Boxes",
+      "bodyColours": ["Black"],
+      "includedComponents": ["Bottle", "Cap"],
+      "optionalAccessories": [],
+      "compatibleCapColours": ["BLACK", "L_GREEN", "D_GREEN", "ORANGE", "G_YELLOW", "D_BLUE", "RED"],
+      "variants": [
+        { "capacity": 1.25, "unit": "kg", "label": "1.25 kg", "colour": "Black", "pricePaise": 3000, "minPack": 150 },
+        { "capacity": 1, "unit": "kg", "label": "1 kg", "colour": "Black", "pricePaise": 2800, "minPack": 150 },
+        { "capacity": 500, "unit": "gm", "label": "500 gm", "colour": "Black", "pricePaise": 2100, "minPack": 250 },
+        { "capacity": 250, "unit": "gm", "label": "250 gm", "colour": "Black", "pricePaise": 1500, "minPack": 500 },
+        { "capacity": 100, "unit": "gm", "label": "100 gm", "colour": "Black", "pricePaise": 1000, "minPack": 500 },
+        { "capacity": 50, "unit": "gm", "label": "50 gm", "colour": "Black", "pricePaise": 800, "minPack": 1000 }
+      ],
+      "restrictions": { "madeToOrder": false, "outOfMpOnly": false, "dualNeck": false },
+      "verificationStatus": "verified",
+      "reviewNotes": []
+    },
+    {
+      "entryNumber": 31,
+      "sourcePage": 32,
+      "name": "Humic Powder Black Box - 4 Line Dom",
+      "slug": "humic-powder-black-box-4-line-dom",
+      "modelCode": "APL-HMC-BLK-DM",
+      "familyGroup": "humic-powder-box",
+      "categorySlug": "powder-boxes",
+      "subcategory": "Humic Series Boxes",
+      "bodyColours": ["Black"],
+      "includedComponents": ["Bottle", "Cap", "Dom"],
+      "optionalAccessories": [],
+      "compatibleCapColours": ["G_YELLOW", "ORANGE", "D_BLUE", "D_GREEN", "L_GREEN", "RED", "BLACK"],
+      "variants": [
+        { "capacity": 1.25, "unit": "kg", "label": "1.25 kg", "colour": "Black", "pricePaise": 3600, "minPack": 150 },
+        { "capacity": 1, "unit": "kg", "label": "1 kg", "colour": "Black", "pricePaise": 3300, "minPack": 150 },
+        { "capacity": 500, "unit": "gm", "label": "500 gm", "colour": "Black", "pricePaise": 2600, "minPack": 250 },
+        { "capacity": 250, "unit": "gm", "label": "250 gm", "colour": "Black", "pricePaise": 2000, "minPack": 500 },
+        { "capacity": 100, "unit": "gm", "label": "100 gm", "colour": "Black", "pricePaise": 1300, "minPack": 500 },
+        { "capacity": 50, "unit": "gm", "label": "50 gm", "colour": "Black", "pricePaise": 1100, "minPack": 1000 }
+      ],
+      "restrictions": { "madeToOrder": false, "outOfMpOnly": false, "dualNeck": false },
+      "verificationStatus": "verified",
+      "reviewNotes": []
+    },
+    {
+      "entryNumber": 32,
+      "sourcePage": 33,
+      "name": "Humic Powder Box",
+      "slug": "humic-powder-box",
+      "modelCode": "APL-HMC-WHT",
+      "familyGroup": "humic-powder-box",
+      "categorySlug": "powder-boxes",
+      "subcategory": "Humic Series Boxes",
+      "bodyColours": ["White"],
+      "includedComponents": ["Bottle", "Cap"],
+      "optionalAccessories": [],
+      "compatibleCapColours": ["WHITE", "L_GREEN", "D_GREEN", "D_BLUE", "ORANGE", "RED"],
+      "variants": [
+        { "capacity": 1.25, "unit": "kg", "label": "1.25 kg", "colour": "White", "pricePaise": 2900, "minPack": 150 },
+        { "capacity": 1, "unit": "kg", "label": "1 kg", "colour": "White", "pricePaise": 2700, "minPack": 150 },
+        { "capacity": 500, "unit": "gm", "label": "500 gm", "colour": "White", "pricePaise": 2000, "minPack": 250 },
+        { "capacity": 250, "unit": "gm", "label": "250 gm", "colour": "White", "pricePaise": 1400, "minPack": 500 },
+        { "capacity": 100, "unit": "gm", "label": "100 gm", "colour": "White", "pricePaise": 900, "minPack": 500 },
+        { "capacity": 50, "unit": "gm", "label": "50 gm", "colour": "White", "pricePaise": 800, "minPack": 1000 }
+      ],
+      "restrictions": { "madeToOrder": false, "outOfMpOnly": false, "dualNeck": false },
+      "verificationStatus": "verified",
+      "reviewNotes": []
+    },
+    {
+      "entryNumber": 33,
+      "sourcePage": 34,
+      "name": "Humic Powder Box with 4 Line Dom",
+      "slug": "humic-powder-box-4-line-dom",
+      "modelCode": "APL-HMC-WHT-DM",
+      "familyGroup": "humic-powder-box",
+      "categorySlug": "powder-boxes",
+      "subcategory": "Humic Series Boxes",
+      "bodyColours": ["White"],
+      "includedComponents": ["Bottle", "Cap", "Dom"],
+      "optionalAccessories": [],
+      "compatibleCapColours": ["D_GREEN", "D_BLUE", "G_YELLOW", "ORANGE", "L_GREEN", "RED", "WHITE"],
+      "variants": [
+        { "capacity": 1.25, "unit": "kg", "label": "1.25 kg", "colour": "White", "pricePaise": 3500, "minPack": 150 },
+        { "capacity": 1, "unit": "kg", "label": "1 kg", "colour": "White", "pricePaise": 3200, "minPack": 150 },
+        { "capacity": 500, "unit": "gm", "label": "500 gm", "colour": "White", "pricePaise": 2500, "minPack": 250 },
+        { "capacity": 250, "unit": "gm", "label": "250 gm", "colour": "White", "pricePaise": 1900, "minPack": 500 },
+        { "capacity": 100, "unit": "gm", "label": "100 gm", "colour": "White", "pricePaise": 1200, "minPack": 500 },
+        { "capacity": 50, "unit": "gm", "label": "50 gm", "colour": "White", "pricePaise": 1000, "minPack": 1000 }
+      ],
+      "restrictions": { "madeToOrder": false, "outOfMpOnly": false, "dualNeck": false },
+      "verificationStatus": "verified",
+      "reviewNotes": []
+    },
+    {
+      "entryNumber": 34,
+      "sourcePage": 35,
+      "name": "Mercury Powder Box",
+      "slug": "mercury-powder-box",
+      "modelCode": "APL-MRC",
+      "familyGroup": "mercury-powder-box",
+      "categorySlug": "powder-boxes",
+      "subcategory": "Mercury Series",
+      "bodyColours": ["White"],
+      "includedComponents": ["Bottle", "Dom Cap"],
+      "optionalAccessories": [],
+      "compatibleCapColours": ["G_YELLOW", "D_GREEN", "D_BLUE", "RED", "ORANGE", "WHITE"],
+      "variants": [
+        { "capacity": 250, "unit": "gm", "label": "250 gm", "colour": "White", "pricePaise": 1500, "minPack": 500, "packingAmbiguous": true },
+        { "capacity": 100, "unit": "gm", "label": "100 gm", "colour": "White", "pricePaise": 1200, "minPack": 500, "packingAmbiguous": true },
+        { "capacity": 50, "unit": "gm", "label": "50 gm", "colour": "White", "pricePaise": 1000, "minPack": 500, "packingAmbiguous": true }
+      ],
+      "restrictions": { "madeToOrder": false, "outOfMpOnly": false, "dualNeck": false },
+      "verificationStatus": "needs_review",
+      "reviewNotes": ["Mercury Powder Box packing not explicitly listed on Page 46 (assumed 500 from Nutra/Ema box group)."]
+    },
+    {
+      "entryNumber": 35,
+      "sourcePage": 36,
+      "name": "Flora C-7 Box",
+      "slug": "flora-c7-box",
+      "modelCode": "APL-FLR-C7",
+      "familyGroup": "flora-c7-box",
+      "categorySlug": "powder-boxes",
+      "subcategory": "Flush Lid Cylindrical Box",
+      "bodyColours": ["White"],
+      "includedComponents": ["Bottle", "Cap"],
+      "optionalAccessories": [],
+      "compatibleCapColours": ["L_GREEN", "D_GREEN", "WHITE"],
+      "variants": [
+        { "capacity": 500, "unit": "ml", "label": "500 ml/gm", "colour": "White", "pricePaise": 2200, "minPack": 250, "packingAmbiguous": true },
+        { "capacity": 250, "unit": "ml", "label": "250 ml/gm", "colour": "White", "pricePaise": 1500, "minPack": 500, "packingAmbiguous": true },
+        { "capacity": 100, "unit": "ml", "label": "100 ml/gm", "colour": "White", "pricePaise": 1200, "minPack": 500, "packingAmbiguous": true },
+        { "capacity": 50, "unit": "ml", "label": "50 ml", "colour": "White", "pricePaise": 900, "minPack": 500, "packingAmbiguous": true }
+      ],
+      "restrictions": { "madeToOrder": false, "outOfMpOnly": false, "dualNeck": false },
+      "verificationStatus": "needs_review",
+      "reviewNotes": ["Named 'Box' yet smallest size prints '50ml' — confirm unit (ml vs gm) and Page 46 packing."]
+    },
+    {
+      "entryNumber": 36,
+      "sourcePage": 37,
+      "name": "Nutra Box",
+      "slug": "nutra-box",
+      "modelCode": "APL-NTR-BX",
+      "familyGroup": "nutra-box",
+      "categorySlug": "powder-boxes",
+      "subcategory": "Nutra Series Boxes",
+      "bodyColours": ["White"],
+      "includedComponents": ["Bottle", "Cap"],
+      "optionalAccessories": [
+        { "type": "DOM", "label": "Dom Cap", "state": "OPTIONAL_EXTRA", "priceByCapacityPaise": { "1 kg": 500, "500 gm": 500, "250 gm": 400, "100 gm": 300, "50 gm": 200 } }
+      ],
+      "compatibleCapColours": ["L_GREEN", "D_BLUE", "D_GREEN", "WHITE", "ORANGE", "RED"],
+      "variants": [
+        { "capacity": 1, "unit": "kg", "label": "1 kg (Without Dom)", "variation": "Without Dom", "colour": "White", "pricePaise": 3000, "minPack": 150 },
+        { "capacity": 1, "unit": "kg", "label": "1 kg (With Dom)", "variation": "With Dom", "colour": "White", "pricePaise": 3500, "minPack": 150 },
+        { "capacity": 500, "unit": "gm", "label": "500 gm (Without Dom)", "variation": "Without Dom", "colour": "White", "pricePaise": 2100, "minPack": 250 },
+        { "capacity": 500, "unit": "gm", "label": "500 gm (With Dom)", "variation": "With Dom", "colour": "White", "pricePaise": 2600, "minPack": 250 },
+        { "capacity": 250, "unit": "gm", "label": "250 gm (Without Dom)", "variation": "Without Dom", "colour": "White", "pricePaise": 1400, "minPack": 500 },
+        { "capacity": 250, "unit": "gm", "label": "250 gm (With Dom)", "variation": "With Dom", "colour": "White", "pricePaise": 1800, "minPack": 500 },
+        { "capacity": 100, "unit": "gm", "label": "100 gm (Without Dom)", "variation": "Without Dom", "colour": "White", "pricePaise": 1000, "minPack": 500 },
+        { "capacity": 100, "unit": "gm", "label": "100 gm (With Dom)", "variation": "With Dom", "colour": "White", "pricePaise": 1300, "minPack": 500 },
+        { "capacity": 50, "unit": "gm", "label": "50 gm (Without Dom)", "variation": "Without Dom", "colour": "White", "pricePaise": 900, "minPack": 500 },
+        { "capacity": 50, "unit": "gm", "label": "50 gm (With Dom)", "variation": "With Dom", "colour": "White", "pricePaise": 1100, "minPack": 500 }
+      ],
+      "restrictions": { "madeToOrder": false, "outOfMpOnly": false, "dualNeck": false },
+      "verificationStatus": "verified",
+      "reviewNotes": []
+    },
+    {
+      "entryNumber": 37,
+      "sourcePage": 38,
+      "name": "Ema10",
+      "slug": "ema10",
+      "modelCode": "APL-EMA10",
+      "familyGroup": "ema10",
+      "categorySlug": "small-bottles-and-dibbies",
+      "subcategory": "Micro Dibbies",
+      "bodyColours": ["White"],
+      "includedComponents": ["Bottle", "Cap"],
+      "optionalAccessories": [
+        { "type": "FOIL", "label": "Foil", "state": "OPTIONAL_EXTRA", "flatPricePaise": 25 }
+      ],
+      "compatibleCapColours": ["RED", "D_GREEN", "ORANGE", "G_YELLOW", "WHITE"],
+      "variants": [
+        { "capacity": 10, "unit": "gm", "label": "10 gm (With Cap)", "variation": "With Cap", "colour": "White", "pricePaise": 300, "minPack": 1000, "packingAmbiguous": true },
+        { "capacity": 10, "unit": "gm", "label": "10 gm (With Dom)", "variation": "With Dom", "colour": "White", "pricePaise": 300, "minPack": 1000, "packingAmbiguous": true }
+      ],
+      "restrictions": { "madeToOrder": false, "outOfMpOnly": false, "dualNeck": false },
+      "verificationStatus": "needs_review",
+      "reviewNotes": ["Capacity & unit omitted on Page 38 (inferred 10 gm from name Ema10); packing omitted on Page 46."]
+    },
+    {
+      "entryNumber": 38,
+      "sourcePage": 39,
+      "name": "Start 25",
+      "slug": "start-25",
+      "modelCode": "APL-STR25",
+      "familyGroup": "start-25",
+      "categorySlug": "small-bottles-and-dibbies",
+      "subcategory": "HDPE Dibbies",
+      "bodyColours": ["White"],
+      "includedComponents": ["Bottle", "Cap"],
+      "excludedComponents": ["Inner"],
+      "optionalAccessories": [
+        { "type": "FOIL", "label": "Foil", "state": "OPTIONAL_EXTRA", "flatPricePaise": 25 }
+      ],
+      "compatibleCapColours": ["WHITE", "D_GREEN", "D_BLUE", "RED", "G_YELLOW"],
+      "variants": [
+        { "capacity": 25, "unit": "ml", "label": "25 ml / 15 gm", "colour": "White", "pricePaise": 300, "minPack": 1000 }
+      ],
+      "restrictions": { "madeToOrder": false, "outOfMpOnly": false, "dualNeck": false, "withoutInner": true },
+      "verificationStatus": "needs_review",
+      "reviewNotes": ["Page 39 prints '25ml / 15gm (Without Inner)' while Page 46 prints 'Start 25gm - 1000'."]
+    },
+    {
+      "entryNumber": 39,
+      "sourcePage": 40,
+      "name": "Met Set",
+      "slug": "met-set",
+      "modelCode": "APL-MET",
+      "familyGroup": "met-set",
+      "categorySlug": "small-bottles-and-dibbies",
+      "subcategory": "HDPE Dibbies & Compact Sets",
+      "bodyColours": ["White"],
+      "includedComponents": ["Bottle", "Cap"],
+      "optionalAccessories": [],
+      "compatibleCapColours": ["WHITE", "RED", "D_GREEN"],
+      "variants": [
+        { "capacity": 200, "unit": "ml", "label": "200 ml", "colour": "White", "pricePaise": 700, "minPack": 500, "packingAmbiguous": true },
+        { "capacity": 8, "unit": "gm", "label": "8 gm", "colour": "White", "pricePaise": 325, "minPack": 1000 }
+      ],
+      "restrictions": { "madeToOrder": false, "outOfMpOnly": false, "dualNeck": false },
+      "verificationStatus": "needs_review",
+      "reviewNotes": ["Page 46 spells 'Mat 8gm - 1000' and omits 200ml."]
+    },
+    {
+      "entryNumber": 40,
+      "sourcePage": 41,
+      "name": "Nova Pearl",
+      "slug": "nova-pearl",
+      "modelCode": "APL-NVP",
+      "familyGroup": "nova-pearl",
+      "categorySlug": "small-bottles-and-dibbies",
+      "subcategory": "Square Flush Cap Box",
+      "bodyColours": ["White"],
+      "includedComponents": ["Bottle", "Cap", "Dom", "Inner"],
+      "optionalAccessories": [],
+      "compatibleCapColours": ["WHITE"],
+      "variants": [
+        { "capacity": 100, "unit": "ml", "label": "100 ml", "colour": "White", "pricePaise": 950, "minPack": 500, "packingAmbiguous": true },
+        { "capacity": 50, "unit": "ml", "label": "50 ml", "colour": "White", "pricePaise": 850, "minPack": 1000, "packingAmbiguous": true },
+        { "capacity": 25, "unit": "ml", "label": "25 ml", "colour": "White", "pricePaise": 750, "minPack": 1000, "packingAmbiguous": true }
+      ],
+      "restrictions": { "madeToOrder": false, "outOfMpOnly": false, "dualNeck": false },
+      "verificationStatus": "needs_review",
+      "reviewNotes": ["Model name is Nova Pearl while rate row says White; Page 46 packing not listed."]
+    },
+    {
+      "entryNumber": 41,
+      "sourcePage": 42,
+      "name": "PREMIUM",
+      "slug": "premium",
+      "modelCode": "APL-PRM",
+      "familyGroup": "premium",
+      "categorySlug": "hdpe-bottles",
+      "subcategory": "Premium Sealed HDPE",
+      "bodyColours": ["White", "Pearl/Colour"],
+      "includedComponents": ["Bottle", "Inner", "Cap", "Wad", "Measurement Cap"],
+      "optionalAccessories": [],
+      "compatibleCapColours": ["WHITE", "D_GREEN", "D_BLUE", "RED", "ORANGE"],
+      "variants": [
+        { "capacity": 50, "unit": "ml", "label": "50 ml", "colour": "White", "pricePaise": 750, "minPack": 1000 },
+        { "capacity": 100, "unit": "ml", "label": "100 ml", "colour": "White", "pricePaise": 850, "minPack": 500 },
+        { "capacity": 250, "unit": "ml", "label": "250 ml", "colour": "White", "pricePaise": 1250, "minPack": 500 },
+        { "capacity": 50, "unit": "ml", "label": "50 ml", "colour": "Pearl/Colour", "pricePaise": 850, "minPack": 1000 },
+        { "capacity": 100, "unit": "ml", "label": "100 ml", "colour": "Pearl/Colour", "pricePaise": 950, "minPack": 500 },
+        { "capacity": 250, "unit": "ml", "label": "250 ml", "colour": "Pearl/Colour", "pricePaise": 1350, "minPack": 500 }
+      ],
+      "restrictions": { "madeToOrder": false, "outOfMpOnly": false, "dualNeck": false },
+      "verificationStatus": "verified",
+      "reviewNotes": []
+    },
+    {
+      "entryNumber": 42,
+      "sourcePage": 43,
+      "name": "Star",
+      "slug": "star",
+      "modelCode": "APL-STR",
+      "familyGroup": "star",
+      "categorySlug": "hdpe-bottles",
+      "subcategory": "Export / Out-of-MP Series",
+      "bodyColours": ["White"],
+      "includedComponents": ["Bottle", "Cap (13.5 gm)", "Inner (2.5 gm)"],
+      "optionalAccessories": [],
+      "compatibleCapColours": ["RED", "D_GREEN", "D_BLUE", "L_GREEN", "WHITE", "ORANGE"],
+      "variants": [
+        { "capacity": 1000, "unit": "ml", "label": "1000 ml", "colour": "White", "pricePaise": 2700, "minPack": 250 },
+        { "capacity": 500, "unit": "ml", "label": "500 ml", "colour": "White", "pricePaise": 1700, "minPack": 500 },
+        { "capacity": 250, "unit": "ml", "label": "250 ml", "colour": "White", "pricePaise": 1300, "minPack": 500 },
+        { "capacity": 100, "unit": "ml", "label": "100 ml", "colour": "White", "pricePaise": 650, "minPack": 500 },
+        { "capacity": 50, "unit": "ml", "label": "50 ml", "colour": "White", "pricePaise": 550, "minPack": 1000 }
+      ],
+      "restrictions": { "madeToOrder": false, "outOfMpOnly": true, "restrictedNote": "Only for out of M.P.", "dualNeck": false },
+      "verificationStatus": "verified",
+      "reviewNotes": []
+    },
+    {
+      "entryNumber": 43,
+      "sourcePage": 44,
+      "name": "Octa",
+      "slug": "octa",
+      "modelCode": "APL-OCT",
+      "familyGroup": "octa",
+      "categorySlug": "hdpe-bottles",
+      "subcategory": "Export / Out-of-MP Series",
+      "bodyColours": ["White"],
+      "includedComponents": ["Bottle", "Cap", "Inner"],
+      "optionalAccessories": [],
+      "compatibleCapColours": ["RED", "D_BLUE", "G_YELLOW", "D_GREEN", "WHITE", "ORANGE"],
+      "variants": [
+        { "capacity": 1000, "unit": "ml", "label": "1000 ml", "colour": "White", "pricePaise": 2600, "minPack": 250 },
+        { "capacity": 500, "unit": "ml", "label": "500 ml", "colour": "White", "pricePaise": 1600, "minPack": 500 },
+        { "capacity": 250, "unit": "ml", "label": "250 ml", "colour": "White", "pricePaise": 1200, "minPack": 500 },
+        { "capacity": 100, "unit": "ml", "label": "100 ml", "colour": "White", "pricePaise": 650, "minPack": 500 },
+        { "capacity": 50, "unit": "ml", "label": "50 ml", "colour": "White", "pricePaise": 550, "minPack": 1000 }
+      ],
+      "restrictions": { "madeToOrder": false, "outOfMpOnly": true, "restrictedNote": "Only for out of M.P.", "dualNeck": false },
+      "verificationStatus": "needs_review",
+      "reviewNotes": ["Caption says '(Bottle +cap +inner gm)' with gram weights omitted."]
+    }
+  ]
+}

@@ -5,7 +5,6 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.runCatalogueImport = runCatalogueImport;
 const fs_1 = __importDefault(require("fs"));
-const path_1 = __importDefault(require("path"));
 const db_1 = require("../config/db");
 const Category_1 = require("../models/Category");
 const CapColour_1 = require("../models/CapColour");
@@ -13,9 +12,11 @@ const CapType_1 = require("../models/CapType");
 const Accessory_1 = require("../models/Accessory");
 const Product_1 = require("../models/Product");
 const Settings_1 = require("../models/Settings");
+const catalogue_import_json_1 = __importDefault(require("../data/catalogue_import.json"));
 async function runCatalogueImport(importFilePath) {
-    const filePath = importFilePath || path_1.default.resolve(__dirname, '../../../docs/catalogue_import.json');
-    const raw = JSON.parse(fs_1.default.readFileSync(filePath, 'utf-8'));
+    const raw = (importFilePath
+        ? JSON.parse(fs_1.default.readFileSync(importFilePath, 'utf-8'))
+        : catalogue_import_json_1.default);
     await Settings_1.Settings.findOneAndUpdate({ key: 'GLOBAL' }, { $setOnInsert: { key: 'GLOBAL' } }, { upsert: true });
     // 1. Categories
     const categoryMap = new Map();

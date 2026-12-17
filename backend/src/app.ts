@@ -6,6 +6,7 @@ import cookieParser from 'cookie-parser';
 import mongoose from 'mongoose';
 import { env } from './config/env';
 import { connectDB } from './config/db';
+import { ensureDatabaseSeeded } from './scripts/seed';
 import { sanitizeBodyMiddleware, errorHandler } from './middleware/errorAndValidation';
 import authRoutes from './routes/authRoutes';
 import catalogueRoutes from './routes/catalogueRoutes';
@@ -62,11 +63,16 @@ export function createApp() {
   app.use('/uploads', express.static(path.resolve(process.cwd(), 'uploads')));
   app.use('/assets', express.static(path.resolve(process.cwd(), 'public/assets')));
 
-  // Ensure MongoDB connection on serverless environments before hitting API routes
+  // Ensure MongoDB connection + auto-seed initial catalogue & accounts on fresh empty DB
   app.use('/api/v1', async (req, _res, next) => {
-    if (req.path === '/health' || mongoose.connection.readyState === 1) return next();
+    if (req.path === '/health') return next();
     try {
-      await connectDB();
+      if (mongoose.connection.readyState !== 1) {
+        await connectDB();
+      }
+      if (env.NODE_ENV !== 'test') {
+        await ensureDatabaseSeeded();
+      }
       return next();
     } catch (err) {
       return next(err);
@@ -77,8 +83,27 @@ export function createApp() {
     res.json({ success: true, service: 'amba-plastolite-api', health: '/api/v1/health' });
   });
 
-  app.get('/api/v1/health', (_req, res) => {
-    res.json({ success: true, service: 'amba-plastolite-api', status: 'ok', timestamp: new Date().toISOString() });
+  app.get('/api/v1/health', async (_req, res) => {
+    let dbStatus = 'disconnected';
+    let dbError = '';
+    try {
+      await connectDB();
+      if (env.NODE_ENV !== 'test') {
+        await ensureDatabaseSeeded();
+      }
+      dbStatus = 'connected';
+    } catch (err) {
+      dbStatus = 'error';
+      dbError = (err as Error).message;
+    }
+    res.json({
+      success: true,
+      service: 'amba-plastolite-api',
+      status: 'ok',
+      dbStatus,
+      ...(dbError ? { dbError } : {}),
+      timestamp: new Date().toISOString(),
+    });
   });
 
   app.use('/api/v1/auth', authRoutes);

@@ -4,12 +4,14 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.seedDatabase = seedDatabase;
+exports.ensureDatabaseSeeded = ensureDatabaseSeeded;
 const argon2_1 = __importDefault(require("argon2"));
 const db_1 = require("../config/db");
 const User_1 = require("../models/User");
 const Customer_1 = require("../models/Customer");
 const Settings_1 = require("../models/Settings");
 const Counter_1 = require("../models/Counter");
+const Product_1 = require("../models/Product");
 const importCatalogue_1 = require("./importCatalogue");
 async function seedDatabase() {
     await Settings_1.Settings.findOneAndUpdate({ key: 'GLOBAL' }, {
@@ -120,6 +122,31 @@ async function seedDatabase() {
             { role: 'CUSTOMER (Out of M.P.)', identifier: 'CUST-0002 / 9826022222', password: 'Customer@123' },
         ],
     };
+}
+let autoSeedPromise = null;
+let verifiedNonEmpty = false;
+async function ensureDatabaseSeeded() {
+    if (verifiedNonEmpty)
+        return;
+    if (!autoSeedPromise) {
+        autoSeedPromise = (async () => {
+            const [userCount, productCount] = await Promise.all([
+                User_1.User.estimatedDocumentCount(),
+                Product_1.Product.estimatedDocumentCount(),
+            ]);
+            if (userCount === 0) {
+                await seedDatabase();
+            }
+            else if (productCount === 0) {
+                await (0, importCatalogue_1.runCatalogueImport)();
+            }
+            verifiedNonEmpty = true;
+        })().catch((err) => {
+            autoSeedPromise = null;
+            throw err;
+        });
+    }
+    await autoSeedPromise;
 }
 if (require.main === module) {
     (0, db_1.connectDB)()
