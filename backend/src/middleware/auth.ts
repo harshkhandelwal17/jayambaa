@@ -44,15 +44,25 @@ export function generateRefreshToken(): string {
   return crypto.randomBytes(48).toString('hex');
 }
 
+function resolveSafeCookieDomain(): string | undefined {
+  const raw = (env.COOKIE_DOMAIN || '').trim();
+  // Reject non-domain values (e.g. accidental word without a dot like "aamba") or localhost
+  if (!raw || !raw.includes('.') || raw.includes('localhost')) {
+    return undefined;
+  }
+  return raw;
+}
+
 export function cookieOptions(maxAgeMs: number) {
   const isProdHttps = env.COOKIE_SECURE || env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
+  const safeDomain = resolveSafeCookieDomain();
   return {
     httpOnly: true,
     secure: isProdHttps,
     sameSite: (isProdHttps ? 'none' : 'lax') as 'none' | 'lax',
     path: '/',
     maxAge: maxAgeMs,
-    ...(env.COOKIE_DOMAIN ? { domain: env.COOKIE_DOMAIN } : {}),
+    ...(safeDomain ? { domain: safeDomain } : {}),
   };
 }
 
@@ -63,12 +73,13 @@ export function setAuthCookies(res: Response, accessToken: string, refreshToken:
 
 export function clearAuthCookies(res: Response): void {
   const isProdHttps = env.COOKIE_SECURE || env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
+  const safeDomain = resolveSafeCookieDomain();
   const base = {
     httpOnly: true,
     secure: isProdHttps,
     sameSite: (isProdHttps ? 'none' : 'lax') as 'none' | 'lax',
     path: '/',
-    ...(env.COOKIE_DOMAIN ? { domain: env.COOKIE_DOMAIN } : {}),
+    ...(safeDomain ? { domain: safeDomain } : {}),
   };
   res.clearCookie(ACCESS_COOKIE_NAME, base);
   res.clearCookie(REFRESH_COOKIE_NAME, base);
