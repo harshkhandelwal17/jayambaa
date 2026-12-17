@@ -61,7 +61,14 @@ export async function uploadImageAsset(params: {
     url = uploaded.secure_url;
     publicId = uploaded.public_id;
   } else {
-    // Clean local fallback when Cloudinary credentials are not yet configured in .env
+    if (process.env.VERCEL) {
+      throw new AppError(
+        'Cloudinary credentials are required for image uploads on Vercel. Set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET in Vercel Environment Variables.',
+        400,
+        'MEDIA_NOT_CONFIGURED'
+      );
+    }
+    // Clean local fallback when Cloudinary credentials are not yet configured in local .env
     const uploadDir = path.resolve(process.cwd(), 'uploads');
     if (!fs.existsSync(uploadDir)) {
       fs.mkdirSync(uploadDir, { recursive: true });

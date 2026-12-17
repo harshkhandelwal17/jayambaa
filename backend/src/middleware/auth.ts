@@ -47,7 +47,7 @@ export function generateRefreshToken(): string {
 export function cookieOptions(maxAgeMs: number) {
   return {
     httpOnly: true,
-    secure: env.COOKIE_SECURE || env.NODE_ENV === 'production',
+    secure: env.COOKIE_SECURE || env.NODE_ENV === 'production' || Boolean(process.env.VERCEL),
     sameSite: 'lax' as const,
     path: '/',
     maxAge: maxAgeMs,
@@ -61,8 +61,15 @@ export function setAuthCookies(res: Response, accessToken: string, refreshToken:
 }
 
 export function clearAuthCookies(res: Response): void {
-  res.clearCookie(ACCESS_COOKIE_NAME, { path: '/' });
-  res.clearCookie(REFRESH_COOKIE_NAME, { path: '/' });
+  const base = {
+    httpOnly: true,
+    secure: env.COOKIE_SECURE || env.NODE_ENV === 'production' || Boolean(process.env.VERCEL),
+    sameSite: 'lax' as const,
+    path: '/',
+    ...(env.COOKIE_DOMAIN ? { domain: env.COOKIE_DOMAIN } : {}),
+  };
+  res.clearCookie(ACCESS_COOKIE_NAME, base);
+  res.clearCookie(REFRESH_COOKIE_NAME, base);
 }
 
 export async function authenticate(req: Request, _res: Response, next: NextFunction): Promise<void> {

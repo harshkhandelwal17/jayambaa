@@ -7,11 +7,36 @@ exports.connectDB = connectDB;
 exports.disconnectDB = disconnectDB;
 const mongoose_1 = __importDefault(require("mongoose"));
 const env_1 = require("./env");
+const globalWithMongo = globalThis;
 async function connectDB(uri) {
     mongoose_1.default.set('strictQuery', true);
-    return mongoose_1.default.connect(uri || env_1.env.MONGODB_URI);
+    const targetUri = uri || env_1.env.MONGODB_URI;
+    if (mongoose_1.default.connection.readyState === 1 && globalWithMongo.__ambaMongoCache?.uri === targetUri) {
+        return mongoose_1.default;
+    }
+    if (!globalWithMongo.__ambaMongoCache || globalWithMongo.__ambaMongoCache.uri !== targetUri) {
+        globalWithMongo.__ambaMongoCache = { uri: targetUri, promise: null };
+    }
+    if (!globalWithMongo.__ambaMongoCache.promise) {
+        globalWithMongo.__ambaMongoCache.promise = mongoose_1.default
+            .connect(targetUri, {
+            bufferCommands: false,
+            maxPoolSize: 10,
+            serverSelectionTimeoutMS: 10000,
+        })
+            .catch((err) => {
+            if (globalWithMongo.__ambaMongoCache) {
+                globalWithMongo.__ambaMongoCache.promise = null;
+            }
+            throw err;
+        });
+    }
+    return globalWithMongo.__ambaMongoCache.promise;
 }
 async function disconnectDB() {
+    if (globalWithMongo.__ambaMongoCache) {
+        globalWithMongo.__ambaMongoCache.promise = null;
+    }
     await mongoose_1.default.disconnect();
 }
 //# sourceMappingURL=db.js.map

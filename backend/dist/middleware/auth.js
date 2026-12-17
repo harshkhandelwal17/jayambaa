@@ -40,7 +40,7 @@ function generateRefreshToken() {
 function cookieOptions(maxAgeMs) {
     return {
         httpOnly: true,
-        secure: env_1.env.COOKIE_SECURE || env_1.env.NODE_ENV === 'production',
+        secure: env_1.env.COOKIE_SECURE || env_1.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL),
         sameSite: 'lax',
         path: '/',
         maxAge: maxAgeMs,
@@ -52,8 +52,15 @@ function setAuthCookies(res, accessToken, refreshToken, refreshDays) {
     res.cookie(exports.REFRESH_COOKIE_NAME, refreshToken, cookieOptions(refreshDays * 24 * 60 * 60 * 1000));
 }
 function clearAuthCookies(res) {
-    res.clearCookie(exports.ACCESS_COOKIE_NAME, { path: '/' });
-    res.clearCookie(exports.REFRESH_COOKIE_NAME, { path: '/' });
+    const base = {
+        httpOnly: true,
+        secure: env_1.env.COOKIE_SECURE || env_1.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL),
+        sameSite: 'lax',
+        path: '/',
+        ...(env_1.env.COOKIE_DOMAIN ? { domain: env_1.env.COOKIE_DOMAIN } : {}),
+    };
+    res.clearCookie(exports.ACCESS_COOKIE_NAME, base);
+    res.clearCookie(exports.REFRESH_COOKIE_NAME, base);
 }
 async function authenticate(req, _res, next) {
     try {

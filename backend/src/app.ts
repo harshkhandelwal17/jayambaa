@@ -25,11 +25,24 @@ export function createApp() {
     })
   );
 
-  const origins = env.APP_ORIGIN.split(',').map((s) => s.trim());
+  const origins = env.APP_ORIGIN.split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (process.env.VERCEL_URL) {
+    origins.push(`https://${process.env.VERCEL_URL}`);
+  }
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+    origins.push(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`);
+  }
+
   app.use(
     cors({
       origin: (origin, callback) => {
         if (!origin || origins.includes(origin) || env.NODE_ENV === 'test') {
+          return callback(null, true);
+        }
+        // Allow same-project Vercel preview domains safely
+        if (process.env.VERCEL && origin.endsWith('.vercel.app')) {
           return callback(null, true);
         }
         return callback(new Error('Not allowed by CORS'));

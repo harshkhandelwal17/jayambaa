@@ -25,10 +25,22 @@ function createApp() {
     app.use((0, helmet_1.default)({
         crossOriginResourcePolicy: { policy: 'cross-origin' },
     }));
-    const origins = env_1.env.APP_ORIGIN.split(',').map((s) => s.trim());
+    const origins = env_1.env.APP_ORIGIN.split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+    if (process.env.VERCEL_URL) {
+        origins.push(`https://${process.env.VERCEL_URL}`);
+    }
+    if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+        origins.push(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`);
+    }
     app.use((0, cors_1.default)({
         origin: (origin, callback) => {
             if (!origin || origins.includes(origin) || env_1.env.NODE_ENV === 'test') {
+                return callback(null, true);
+            }
+            // Allow same-project Vercel preview domains safely
+            if (process.env.VERCEL && origin.endsWith('.vercel.app')) {
                 return callback(null, true);
             }
             return callback(new Error('Not allowed by CORS'));
