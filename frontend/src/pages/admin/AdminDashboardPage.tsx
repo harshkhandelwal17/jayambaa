@@ -49,10 +49,10 @@ export const AdminDashboardPage: React.FC = () => {
   });
 
   const quickStatusMutation = useMutation({
-    mutationFn: ({ id, status, orderNumber }: { id: string; status: string; orderNumber: string }) =>
+    mutationFn: ({ id, status, orderNumber, confirmAndRelease }: { id: string; status: string; orderNumber: string; confirmAndRelease?: boolean }) =>
       apiFetch(`/admin/orders/${id}/status`, {
         method: 'POST',
-        body: JSON.stringify({ status }),
+        body: JSON.stringify({ status, confirmAndRelease }),
       }).then(() => ({ orderNumber, status })),
     onSuccess: ({ orderNumber, status }) => {
       setToastMsg(`${orderNumber} -> ${status.replace(/_/g, ' ')}`);
@@ -243,14 +243,31 @@ export const AdminDashboardPage: React.FC = () => {
                   </a>
 
                   {(o.status === 'RECEIVED' || o.status === 'UNDER_REVIEW') && (
-                    <button
-                      type="button"
-                      disabled={quickStatusMutation.isPending}
-                      onClick={() => quickStatusMutation.mutate({ id: o._id, status: 'CONFIRMED', orderNumber: o.orderNumber })}
-                      className="min-h-[38px] px-3 rounded-lg bg-[#287A38] text-white text-xs font-bold inline-flex items-center gap-1 disabled:opacity-50"
-                    >
-                      <Check className="w-3.5 h-3.5" /> Confirm
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        disabled={quickStatusMutation.isPending}
+                        onClick={() => quickStatusMutation.mutate({ id: o._id, status: 'CONFIRMED', orderNumber: o.orderNumber })}
+                        className="min-h-[38px] px-3 rounded-lg bg-[#287A38] text-white text-xs font-bold inline-flex items-center gap-1 disabled:opacity-50"
+                      >
+                        <Check className="w-3.5 h-3.5" /> Confirm
+                      </button>
+                      <button
+                        type="button"
+                        disabled={quickStatusMutation.isPending}
+                        onClick={() =>
+                          quickStatusMutation.mutate({
+                            id: o._id,
+                            status: 'RELEASED_TO_PRODUCTION',
+                            orderNumber: o.orderNumber,
+                            confirmAndRelease: true,
+                          })
+                        }
+                        className="min-h-[38px] px-3 rounded-lg bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold inline-flex items-center gap-1 disabled:opacity-50"
+                      >
+                        <Factory className="w-3.5 h-3.5" /> Confirm &amp; Release
+                      </button>
+                    </>
                   )}
 
                   {o.status === 'CONFIRMED' && (

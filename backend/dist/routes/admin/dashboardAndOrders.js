@@ -483,6 +483,7 @@ const statusSchema = zod_1.z.object({
         'CANCELLED',
     ]),
     reason: zod_1.z.string().max(400).optional().default(''),
+    confirmAndRelease: zod_1.z.boolean().optional().default(false),
 });
 router.post('/orders/:id/status', (0, auth_1.requirePermission)('orders:write'), (0, errorAndValidation_1.validateBody)(statusSchema), async (req, res, next) => {
     try {
@@ -490,7 +491,17 @@ router.post('/orders/:id/status', (0, auth_1.requirePermission)('orders:write'),
         if (!order)
             throw new errors_1.AppError('Order not found', 404, 'ORDER_NOT_FOUND');
         const nextStatus = req.body.status;
-        (0, orderStateMachine_1.assertValidOrderTransition)(order.status, nextStatus);
+        if (req.body.confirmAndRelease &&
+            nextStatus === 'RELEASED_TO_PRODUCTION' &&
+            (order.status === 'RECEIVED' || order.status === 'UNDER_REVIEW')) {
+            (0, orderStateMachine_1.assertValidOrderTransition)(order.status, 'CONFIRMED');
+            order.confirmedAt = new Date();
+            order.confirmedBy = req.auth.user._id;
+            (0, orderStateMachine_1.assertValidOrderTransition)('CONFIRMED', 'RELEASED_TO_PRODUCTION');
+        }
+        else {
+            (0, orderStateMachine_1.assertValidOrderTransition)(order.status, nextStatus);
+        }
         order.status = nextStatus;
         order.version += 1;
         if (nextStatus === 'CONFIRMED') {
@@ -508,6 +519,10 @@ router.post('/orders/:id/status', (0, auth_1.requirePermission)('orders:write'),
             });
         }
         if (nextStatus === 'RELEASED_TO_PRODUCTION') {
+            if (!order.confirmedAt) {
+                order.confirmedAt = new Date();
+                order.confirmedBy = req.auth.user._id;
+            }
             order.releasedAt = new Date();
             order.releasedBy = req.auth.user._id;
             const existingActive = await ProductionJob_1.ProductionJob.findOne({ orderId: order._id, superseded: false });

@@ -26,19 +26,23 @@ interface AppState {
   user: AuthUser | null;
   authChecked: boolean;
   lang: Lang;
+  catalogueSearch: string;
   setUser: (user: AuthUser | null) => void;
   setAuthChecked: (checked: boolean) => void;
   setLang: (lang: Lang) => void;
+  setCatalogueSearch: (catalogueSearch: string) => void;
 }
 
 export const useAppStore = create<AppState>((set) => ({
   user: null,
   authChecked: false,
   lang: (localStorage.getItem('apl_lang') as Lang) || 'en',
+  catalogueSearch: '',
   setUser: (user) => set({ user }),
   setAuthChecked: (authChecked) => set({ authChecked }),
   setLang: (lang) => {
     localStorage.setItem('apl_lang', lang);
     set({ lang });
   },
+  setCatalogueSearch: (catalogueSearch) => set({ catalogueSearch }),
 }));

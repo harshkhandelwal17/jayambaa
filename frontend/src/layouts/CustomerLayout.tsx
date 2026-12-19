@@ -8,12 +8,18 @@ import { useAppStore } from '../store/useAppStore';
 import { translations } from '../i18n/translations';
 
 export const CustomerLayout: React.FC = () => {
-  const { user, lang, setLang } = useAppStore();
+  const { user, lang, setLang, catalogueSearch, setCatalogueSearch } = useAppStore();
   const t = translations[lang];
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
-  const [query, setQuery] = React.useState(searchParams.get('q') || '');
+
+  React.useEffect(() => {
+    const qParam = searchParams.get('q');
+    if (qParam !== null && qParam !== catalogueSearch) {
+      setCatalogueSearch(qParam);
+    }
+  }, [searchParams]);
 
   const { data: draftData } = useQuery({
     queryKey: ['draft'],
@@ -28,12 +34,14 @@ export const CustomerLayout: React.FC = () => {
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    navigate(`/products${query.trim() ? `?q=${encodeURIComponent(query.trim())}` : ''}`);
+    if (location.pathname !== '/products') {
+      navigate('/products');
+    }
   };
 
   const clearSearch = () => {
-    setQuery('');
-    if (location.pathname === '/products') {
+    setCatalogueSearch('');
+    if (location.pathname === '/products' && searchParams.get('q')) {
       navigate('/products', { replace: true });
     }
   };
@@ -50,19 +58,17 @@ export const CustomerLayout: React.FC = () => {
             <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="search"
-              value={query}
+              value={catalogueSearch}
               onChange={(e) => {
-                setQuery(e.target.value);
-                if (location.pathname === '/products') {
-                  navigate(`/products${e.target.value.trim() ? `?q=${encodeURIComponent(e.target.value.trim())}` : ''}`, {
-                    replace: true,
-                  });
+                setCatalogueSearch(e.target.value);
+                if (location.pathname !== '/products') {
+                  navigate('/products');
                 }
               }}
               placeholder={t.searchPlaceholder}
               className="w-full min-h-[44px] pl-10 pr-9 rounded-xl border border-[#E4E7EC] bg-[#F7F8FA] text-sm focus:bg-white focus:outline-none focus:border-[#287A38] transition-colors"
             />
-            {query && (
+            {catalogueSearch && (
               <button
                 type="button"
                 onClick={clearSearch}
@@ -131,19 +137,17 @@ export const CustomerLayout: React.FC = () => {
             <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="search"
-              value={query}
+              value={catalogueSearch}
               onChange={(e) => {
-                setQuery(e.target.value);
-                if (location.pathname === '/products') {
-                  navigate(`/products${e.target.value.trim() ? `?q=${encodeURIComponent(e.target.value.trim())}` : ''}`, {
-                    replace: true,
-                  });
+                setCatalogueSearch(e.target.value);
+                if (location.pathname !== '/products') {
+                  navigate('/products');
                 }
               }}
               placeholder={t.searchPlaceholder}
               className="w-full min-h-[44px] pl-10 pr-9 rounded-xl border border-[#E4E7EC] bg-[#F7F8FA] text-sm focus:bg-white focus:outline-none focus:border-[#287A38]"
             />
-            {query && (
+            {catalogueSearch && (
               <button
                 type="button"
                 onClick={clearSearch}

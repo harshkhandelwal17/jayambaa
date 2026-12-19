@@ -296,25 +296,14 @@ export const ProductionOrdersPage: React.FC = () => {
 
                     {/* 1-Tap Factory Floor Controls */}
                     <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                      {!job.acknowledgedAt && !job.superseded && (
-                        <button
-                          type="button"
-                          disabled={ackMutation.isPending}
-                          onClick={() => ackMutation.mutate(job._id)}
-                          className="min-h-[38px] px-3 rounded-lg bg-[#F58220] hover:bg-[#df7214] text-white text-xs font-bold inline-flex items-center gap-1"
-                        >
-                          <CheckCircle2 className="w-3.5 h-3.5" /> Acknowledge
-                        </button>
-                      )}
-
                       {(job.status === 'RELEASED' || job.status === 'ACKNOWLEDGED') && !job.superseded && (
                         <button
                           type="button"
                           disabled={quickProgressMutation.isPending}
                           onClick={() => quickProgressMutation.mutate({ job, status: 'IN_PROGRESS' })}
-                          className="min-h-[38px] px-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold inline-flex items-center gap-1"
+                          className="min-h-[38px] px-3 rounded-lg bg-[#F58220] hover:bg-[#df7214] text-white text-xs font-bold inline-flex items-center gap-1 disabled:opacity-50"
                         >
-                          <Play className="w-3.5 h-3.5" /> Start
+                          <Play className="w-3.5 h-3.5" /> {!job.acknowledgedAt ? 'Ack & Start' : 'Start Job'}
                         </button>
                       )}
 

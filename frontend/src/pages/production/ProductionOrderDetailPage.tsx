@@ -71,6 +71,7 @@ export const ProductionOrderDetailPage: React.FC = () => {
   const job = data?.job;
   const [completedMap, setCompletedMap] = React.useState<Record<string, number>>({});
   const [staffNotes, setStaffNotes] = React.useState('');
+  const [toastMsg, setToastMsg] = React.useState('');
 
   React.useEffect(() => {
     if (job) {
@@ -86,6 +87,8 @@ export const ProductionOrderDetailPage: React.FC = () => {
   const ackMutation = useMutation({
     mutationFn: () => apiFetch(`/production/jobs/${id}/acknowledge`, { method: 'POST' }),
     onSuccess: () => {
+      setToastMsg('Job instructions acknowledged!');
+      setTimeout(() => setToastMsg(''), 3500);
       queryClient.invalidateQueries({ queryKey: ['production-job', id] });
       queryClient.invalidateQueries({ queryKey: ['production-jobs'] });
     },
@@ -106,7 +109,9 @@ export const ProductionOrderDetailPage: React.FC = () => {
           })),
         }),
       }),
-    onSuccess: () => {
+    onSuccess: (_res, status) => {
+      setToastMsg(`Production updated: ${status.replace(/_/g, ' ')}`);
+      setTimeout(() => setToastMsg(''), 3500);
       queryClient.invalidateQueries({ queryKey: ['production-job', id] });
       queryClient.invalidateQueries({ queryKey: ['production-jobs'] });
     },
@@ -168,6 +173,18 @@ export const ProductionOrderDetailPage: React.FC = () => {
           </a>
         </div>
       </div>
+
+      {toastMsg && (
+        <div className="px-4 py-2.5 rounded-xl bg-[#EDF5EF] border border-[#287A38] text-xs font-bold text-[#185A2A] flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4" /> {toastMsg}
+        </div>
+      )}
+
+      {(ackMutation.isError || progressMutation.isError) && (
+        <div className="px-4 py-2.5 rounded-xl bg-red-50 border border-red-200 text-xs font-bold text-red-700">
+          {((ackMutation.error || progressMutation.error) as Error).message}
+        </div>
+      )}
 
       {job.productionInstructions && (
         <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 text-sm text-amber-900">

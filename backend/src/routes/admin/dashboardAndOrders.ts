@@ -527,6 +527,7 @@ const statusSchema = z.object({
     'CANCELLED',
   ]),
   reason: z.string().max(400).optional().default(''),
+  confirmAndRelease: z.boolean().optional().default(false),
 });
 
 router.post('/orders/:id/status', requirePermission('orders:write'), validateBody(statusSchema), async (req, res, next) => {
@@ -535,7 +536,18 @@ router.post('/orders/:id/status', requirePermission('orders:write'), validateBod
     if (!order) throw new AppError('Order not found', 404, 'ORDER_NOT_FOUND');
 
     const nextStatus = req.body.status as OrderStatus;
-    assertValidOrderTransition(order.status, nextStatus);
+    if (
+      req.body.confirmAndRelease &&
+      nextStatus === 'RELEASED_TO_PRODUCTION' &&
+      (order.status === 'RECEIVED' || order.status === 'UNDER_REVIEW')
+    ) {
+      assertValidOrderTransition(order.status, 'CONFIRMED');
+      order.confirmedAt = new Date();
+      order.confirmedBy = req.auth!.user._id;
+      assertValidOrderTransition('CONFIRMED', 'RELEASED_TO_PRODUCTION');
+    } else {
+      assertValidOrderTransition(order.status, nextStatus);
+    }
 
     order.status = nextStatus;
     order.version += 1;
@@ -556,6 +568,10 @@ router.post('/orders/:id/status', requirePermission('orders:write'), validateBod
     }
 
     if (nextStatus === 'RELEASED_TO_PRODUCTION') {
+      if (!order.confirmedAt) {
+        order.confirmedAt = new Date();
+        order.confirmedBy = req.auth!.user._id;
+      }
       order.releasedAt = new Date();
       order.releasedBy = req.auth!.user._id;
 

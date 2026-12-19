@@ -37,12 +37,12 @@ const COLOUR_DOT: Record<string, string> = {
 };
 
 export const CataloguePage: React.FC = () => {
-  const { lang } = useAppStore();
+  const { lang, catalogueSearch, setCatalogueSearch } = useAppStore();
   const t = translations[lang];
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
-  const searchQuery = searchParams.get('q') || '';
+  const searchQuery = catalogueSearch || searchParams.get('q') || '';
 
   const [selectedCategory, setSelectedCategory] = React.useState('all');
   const [sizeFilter, setSizeFilter] = React.useState<'ALL' | 'SMALL' | 'MEDIUM' | 'LARGE' | 'POWDER'>('ALL');
@@ -155,6 +155,7 @@ export const CataloguePage: React.FC = () => {
           <RotateCcw className="w-4 h-4 shrink-0" />
           <span className="text-[11px] sm:text-sm font-bold leading-tight text-center">
             {lang === 'hi' ? 'पिछला ऑर्डर' : 'Repeat Last'}
+            {lastOrder ? ` · ${lastOrder.totalQuantityPieces.toLocaleString('en-IN')} pcs` : ''}
           </span>
         </button>
 
@@ -277,7 +278,12 @@ export const CataloguePage: React.FC = () => {
             ))}
           </div>
 
-          <div className="shrink-0 flex items-center gap-1">
+          <div className="shrink-0 flex items-center gap-2">
+            {!isLoading && (
+              <span className="hidden sm:inline text-xs font-semibold text-gray-500 tabular-nums">
+                {products.length} {lang === 'hi' ? 'उत्पाद' : 'items'}
+              </span>
+            )}
             <ArrowUpDown className="w-3.5 h-3.5 text-gray-400 hidden sm:block" />
             <select
               value={sortBy}
@@ -305,8 +311,22 @@ export const CataloguePage: React.FC = () => {
           ))}
         </div>
       ) : products.length === 0 ? (
-        <div className="bg-white border border-[#E4E7EC] rounded-2xl p-8 text-center text-sm text-gray-600">
-          No matching products found.
+        <div className="bg-white border border-[#E4E7EC] rounded-2xl p-8 text-center space-y-3">
+          <p className="text-sm text-gray-600">
+            {lang === 'hi' ? 'कोई उत्पाद नहीं मिला।' : 'No matching products found.'}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedCategory('all');
+              setSizeFilter('ALL');
+              setCatalogueSearch('');
+              if (searchParams.get('q')) navigate('/products', { replace: true });
+            }}
+            className="min-h-[40px] px-4 rounded-xl bg-[#287A38] text-white text-xs font-bold"
+          >
+            {lang === 'hi' ? 'सभी उत्पाद देखें' : 'Show All Products'}
+          </button>
         </div>
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 2xl:grid-cols-6 gap-2.5 sm:gap-3.5 lg:gap-4">

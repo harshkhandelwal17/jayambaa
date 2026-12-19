@@ -266,11 +266,13 @@ export const AdminOrderDetailPage: React.FC = () => {
   });
 
   const transitionMutation = useMutation({
-    mutationFn: (status: string) =>
-      apiFetch(`/admin/orders/${id}/status`, {
+    mutationFn: (arg: string | { status: string; confirmAndRelease?: boolean }) => {
+      const payload = typeof arg === 'string' ? { status: arg } : arg;
+      return apiFetch(`/admin/orders/${id}/status`, {
         method: 'POST',
-        body: JSON.stringify({ status }),
-      }).then(() => status),
+        body: JSON.stringify(payload),
+      }).then(() => payload.status);
+    },
     onSuccess: (nextStatus) => {
       setConfirmCancel(false);
       setFeedbackMsg(`Order marked ${nextStatus.replace(/_/g, ' ')}`);
@@ -376,14 +378,24 @@ export const AdminOrderDetailPage: React.FC = () => {
               </button>
             )}
             {(order.status === 'RECEIVED' || order.status === 'UNDER_REVIEW') && (
-              <button
-                type="button"
-                disabled={transitionMutation.isPending || hasUnsavedChanges}
-                onClick={() => transitionMutation.mutate('CONFIRMED')}
-                className="min-h-[40px] px-4 rounded-xl bg-[#287A38] text-white font-bold text-xs sm:text-sm disabled:opacity-50"
-              >
-                Confirm Order
-              </button>
+              <>
+                <button
+                  type="button"
+                  disabled={transitionMutation.isPending || hasUnsavedChanges}
+                  onClick={() => transitionMutation.mutate('CONFIRMED')}
+                  className="min-h-[40px] px-4 rounded-xl bg-[#287A38] text-white font-bold text-xs sm:text-sm disabled:opacity-50"
+                >
+                  Confirm Order
+                </button>
+                <button
+                  type="button"
+                  disabled={transitionMutation.isPending || hasUnsavedChanges}
+                  onClick={() => transitionMutation.mutate({ status: 'RELEASED_TO_PRODUCTION', confirmAndRelease: true })}
+                  className="min-h-[40px] px-4 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs sm:text-sm disabled:opacity-50"
+                >
+                  Confirm &amp; Release to Plant
+                </button>
+              </>
             )}
             {order.status === 'CONFIRMED' && (
               <button

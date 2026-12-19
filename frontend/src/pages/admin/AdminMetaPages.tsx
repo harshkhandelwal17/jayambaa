@@ -291,6 +291,8 @@ export const AdminReportsPage: React.FC = () => {
   const [customerId, setCustomerId] = React.useState('');
   const [productId, setProductId] = React.useState('');
   const [status, setStatus] = React.useState('');
+  const [source, setSource] = React.useState('');
+  const [priority, setPriority] = React.useState('');
   const [search, setSearch] = React.useState('');
   const [downloadingExcel, setDownloadingExcel] = React.useState(false);
 
@@ -313,6 +315,8 @@ export const AdminReportsPage: React.FC = () => {
     if (customerId) p.set('customerId', customerId);
     if (productId) p.set('productId', productId);
     if (status) p.set('status', status);
+    if (source) p.set('source', source);
+    if (priority) p.set('priority', priority);
     if (search.trim()) p.set('search', search.trim());
     return p;
   };
@@ -353,7 +357,7 @@ export const AdminReportsPage: React.FC = () => {
   };
 
   const { data, isLoading } = useQuery({
-    queryKey: ['admin-reports', dateFrom, dateTo, customerId, productId, status, search],
+    queryKey: ['admin-reports', dateFrom, dateTo, customerId, productId, status, source, priority, search],
     queryFn: () => {
       const p = buildFilterParams();
       return apiFetch<{
@@ -390,6 +394,8 @@ export const AdminReportsPage: React.FC = () => {
             pieces: number;
             amountPaise: number;
           }>;
+          sourceWise?: Array<{ _id: string; orders: number; pieces: number; amountPaise: number }>;
+          statusWise?: Array<{ _id: string; orders: number; pieces: number; amountPaise: number }>;
           orderLedger: Array<{
             _id: string;
             orderNumber: string;
@@ -473,7 +479,7 @@ export const AdminReportsPage: React.FC = () => {
               {preset.label}
             </button>
           ))}
-          {(dateFrom || dateTo || customerId || productId || status || search) && (
+          {(dateFrom || dateTo || customerId || productId || status || source || priority || search) && (
             <button
               type="button"
               onClick={() => {
@@ -482,6 +488,8 @@ export const AdminReportsPage: React.FC = () => {
                 setCustomerId('');
                 setProductId('');
                 setStatus('');
+                setSource('');
+                setPriority('');
                 setSearch('');
               }}
               className="ml-auto px-3 py-1.5 rounded-full border border-red-200 bg-red-50 text-xs font-bold text-red-700 inline-flex items-center gap-1"
@@ -491,7 +499,7 @@ export const AdminReportsPage: React.FC = () => {
           )}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
           <label className="text-xs font-semibold text-gray-600">
             From Date
             <input
@@ -557,6 +565,32 @@ export const AdminReportsPage: React.FC = () => {
               <option value="READY">Ready</option>
               <option value="COMPLETED">Completed</option>
               <option value="CANCELLED">Cancelled</option>
+            </select>
+          </label>
+          <label className="text-xs font-semibold text-gray-600">
+            Order Source
+            <select
+              value={source}
+              onChange={(e) => setSource(e.target.value)}
+              className="mt-1 w-full min-h-[40px] px-2.5 rounded-xl border border-[#E4E7EC] text-sm bg-white"
+            >
+              <option value="">All Channels</option>
+              <option value="CUSTOMER_WEB">Customer App</option>
+              <option value="ADMIN_PHONE">Admin Phone Order</option>
+              <option value="REPEAT_ORDER">Repeat Order</option>
+            </select>
+          </label>
+          <label className="text-xs font-semibold text-gray-600">
+            Priority
+            <select
+              value={priority}
+              onChange={(e) => setPriority(e.target.value)}
+              className="mt-1 w-full min-h-[40px] px-2.5 rounded-xl border border-[#E4E7EC] text-sm bg-white"
+            >
+              <option value="">All Priorities</option>
+              <option value="URGENT">Urgent</option>
+              <option value="HIGH">High</option>
+              <option value="NORMAL">Normal</option>
             </select>
           </label>
           <label className="text-xs font-semibold text-gray-600">
@@ -783,6 +817,22 @@ export const AdminReportsPage: React.FC = () => {
                 <div key={idx} className="flex justify-between text-xs py-1 border-b border-gray-100 gap-2">
                   <span className="truncate">{f._id.product} · {f._id.capacity} · {f._id.cap || 'No Cap'}</span>
                   <strong className="shrink-0">{f.orders}×</strong>
+                </div>
+              ))}
+            </div>
+
+            <div className="bg-white border border-[#E4E7EC] rounded-2xl p-4 space-y-2">
+              <h2 className="text-sm font-bold text-[#17212B]">Channel &amp; Stage Breakdown</h2>
+              {(r.sourceWise || []).map((s) => (
+                <div key={s._id} className="flex justify-between text-xs py-1 border-b border-gray-100">
+                  <span className="font-semibold text-gray-700">{s._id.replace(/_/g, ' ')}</span>
+                  <strong>{s.orders} ord · {formatINR(s.amountPaise || 0)}</strong>
+                </div>
+              ))}
+              {(r.statusWise || []).map((st) => (
+                <div key={st._id} className="flex justify-between text-xs py-1 border-b border-gray-100">
+                  <span className="text-gray-600">{st._id.replace(/_/g, ' ')}</span>
+                  <strong>{st.orders} ord · {formatINR(st.amountPaise || 0)}</strong>
                 </div>
               ))}
             </div>

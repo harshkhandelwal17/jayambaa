@@ -55,13 +55,21 @@ router.post('/media/upload', upload.single('file'), async (req, res, next) => {
 });
 
 function buildReportsMatch(query: Record<string, unknown>): Record<string, unknown> {
-  const { dateFrom, dateTo, customerId, productId, status, search } = query as Record<string, string | undefined>;
+  const { dateFrom, dateTo, customerId, productId, status, source, priority, search } = query as Record<string, string | undefined>;
   const match: Record<string, unknown> = {};
 
   if (status && status !== 'ALL') {
     match.status = status;
   } else if (!status) {
     match.status = { $ne: 'CANCELLED' };
+  }
+
+  if (source && ['CUSTOMER_WEB', 'ADMIN_PHONE', 'REPEAT_ORDER'].includes(source)) {
+    match.source = source;
+  }
+
+  if (priority && ['NORMAL', 'HIGH', 'URGENT'].includes(priority)) {
+    match.priority = priority;
   }
 
   if (customerId && mongoose.isValidObjectId(customerId)) {
@@ -115,6 +123,8 @@ router.get('/reports', async (req, res, next) => {
       productionCompletion,
       frequentConfigs,
       orderLedger,
+      sourceWise,
+      statusWise,
     ] = await Promise.all([
       Order.aggregate([
         { $match: match },
@@ -254,6 +264,30 @@ router.get('/reports', async (req, res, next) => {
         .sort({ createdAt: -1 })
         .limit(100)
         .lean(),
+      Order.aggregate([
+        { $match: match },
+        {
+          $group: {
+            _id: '$source',
+            orders: { $sum: 1 },
+            pieces: { $sum: '$totalQuantityPieces' },
+            amountPaise: { $sum: '$totalAmountPaise' },
+          },
+        },
+        { $sort: { amountPaise: -1 } },
+      ]),
+      Order.aggregate([
+        { $match: match },
+        {
+          $group: {
+            _id: '$status',
+            orders: { $sum: 1 },
+            pieces: { $sum: '$totalQuantityPieces' },
+            amountPaise: { $sum: '$totalAmountPaise' },
+          },
+        },
+        { $sort: { orders: -1 } },
+      ]),
     ]);
 
     const fin = financialAgg[0] || {
@@ -282,6 +316,8 @@ router.get('/reports', async (req, res, next) => {
         productionCompletion,
         frequentConfigs,
         orderLedger,
+        sourceWise,
+        statusWise,
       },
     });
   } catch (err) {
