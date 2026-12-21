@@ -33,12 +33,33 @@ interface AppState {
   setCatalogueSearch: (catalogueSearch: string) => void;
 }
 
+function loadCachedUser(): AuthUser | null {
+  try {
+    const raw = sessionStorage.getItem('apl_user_hint');
+    return raw ? (JSON.parse(raw) as AuthUser) : null;
+  } catch {
+    return null;
+  }
+}
+
+const initialUser = loadCachedUser();
+
 export const useAppStore = create<AppState>((set) => ({
-  user: null,
-  authChecked: false,
+  user: initialUser,
+  authChecked: Boolean(initialUser),
   lang: (localStorage.getItem('apl_lang') as Lang) || 'en',
   catalogueSearch: '',
-  setUser: (user) => set({ user }),
+  setUser: (user) => {
+    try {
+      if (user) {
+        sessionStorage.setItem('apl_user_hint', JSON.stringify(user));
+      } else {
+        sessionStorage.removeItem('apl_user_hint');
+        sessionStorage.removeItem('apl_cat_cache');
+      }
+    } catch {}
+    set({ user });
+  },
   setAuthChecked: (authChecked) => set({ authChecked }),
   setLang: (lang) => {
     localStorage.setItem('apl_lang', lang);

@@ -63,13 +63,44 @@ const queryClient = new QueryClient({
   },
 });
 
+// Hydrate catalogue cache from sessionStorage on reload so products appear in 0ms
+try {
+  const cached = sessionStorage.getItem('apl_cat_cache');
+  if (cached) {
+    const parsed = JSON.parse(cached) as { categories?: unknown; products?: unknown };
+    if (parsed.categories) queryClient.setQueryData(['categories'], parsed.categories);
+    if (parsed.products) queryClient.setQueryData(['products-all'], parsed.products);
+  }
+} catch {}
+
+function saveCatalogueCache(patch: { categories?: unknown; products?: unknown }) {
+  try {
+    const prev = JSON.parse(sessionStorage.getItem('apl_cat_cache') || '{}');
+    sessionStorage.setItem('apl_cat_cache', JSON.stringify({ ...prev, ...patch }));
+  } catch {}
+}
+
 function preloadRoleAssets(role: AuthUser['role']) {
   if (role === 'CUSTOMER') {
     loadOrdersHistory();
     loadOrderDetail();
     loadAccount();
-    queryClient.prefetchQuery({ queryKey: ['categories'], queryFn: () => apiFetch('/catalogue/categories') });
-    queryClient.prefetchQuery({ queryKey: ['products-all'], queryFn: () => apiFetch('/catalogue/products') });
+    queryClient.prefetchQuery({
+      queryKey: ['categories'],
+      queryFn: async () => {
+        const res = await apiFetch('/catalogue/categories');
+        saveCatalogueCache({ categories: res });
+        return res;
+      },
+    });
+    queryClient.prefetchQuery({
+      queryKey: ['products-all'],
+      queryFn: async () => {
+        const res = await apiFetch('/catalogue/products');
+        saveCatalogueCache({ products: res });
+        return res;
+      },
+    });
     queryClient.prefetchQuery({ queryKey: ['draft'], queryFn: () => apiFetch('/draft') });
     queryClient.prefetchQuery({ queryKey: ['customer-orders'], queryFn: () => apiFetch('/orders') });
   } else if (role === 'ADMIN') {
@@ -82,7 +113,10 @@ function preloadRoleAssets(role: AuthUser['role']) {
     loadAdminMeta();
     loadProductionOrders();
     queryClient.prefetchQuery({ queryKey: ['admin-dashboard'], queryFn: () => apiFetch('/admin/dashboard') });
-    queryClient.prefetchQuery({ queryKey: ['admin-orders', 'ALL', ''], queryFn: () => apiFetch('/admin/orders') });
+    queryClient.prefetchQuery({
+      queryKey: ['admin-orders', 'ACTIVE', '', 'stage', false],
+      queryFn: () => apiFetch('/admin/orders?status=ACTIVE&sort=stage'),
+    });
     queryClient.prefetchQuery({ queryKey: ['admin-products-all'], queryFn: () => apiFetch('/admin/products') });
     queryClient.prefetchQuery({ queryKey: ['admin-cap-colours-all'], queryFn: () => apiFetch('/admin/cap-colours') });
   } else if (role === 'PRODUCTION') {
