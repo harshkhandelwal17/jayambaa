@@ -185,10 +185,15 @@ router.post('/', validateBody(submitOrderSchema), async (req, res, next) => {
 router.get('/', async (req, res, next) => {
   try {
     const customer = req.auth!.customer!;
-    const orders = await Order.find({ customerId: customer._id }).sort({ createdAt: -1 }).limit(100).lean();
+    const [orders, pricingPolicy] = await Promise.all([
+      Order.find({ customerId: customer._id }).sort({ createdAt: -1 }).limit(100).lean(),
+      resolveEffectivePricingPolicy(customer),
+    ]);
     res.json({
       success: true,
-      orders: orders.map((o) => sanitizeOrderForCustomer(o as unknown as Record<string, unknown>)),
+      orders: orders.map((o) =>
+        sanitizeOrderForCustomer(o as unknown as Record<string, unknown>, !pricingPolicy.showPrices)
+      ),
     });
   } catch (err) {
     next(err);
@@ -337,10 +342,13 @@ router.get('/:id/pdf', async (req, res, next) => {
     const order = await Order.findOne({ _id: req.params.id, customerId: customer._id });
     if (!order) throw new AppError('Order not found', 404, 'ORDER_NOT_FOUND');
 
-    const latestRev = await OrderRevision.findOne({
-      orderId: order._id,
-      revisionNumber: order.currentRevision,
-    });
+    const [latestRev, pricingPolicy] = await Promise.all([
+      OrderRevision.findOne({
+        orderId: order._id,
+        revisionNumber: order.currentRevision,
+      }),
+      resolveEffectivePricingPolicy(customer),
+    ]);
 
     const kind =
       order.status === 'CONFIRMED' ||
@@ -351,7 +359,12 @@ router.get('/:id/pdf', async (req, res, next) => {
         ? 'CONFIRMED_ORDER'
         : 'CUSTOMER_RECEIPT';
 
-    const pdf = await generateOrderPdfBuffer({ kind, order, revision: latestRev });
+    const pdf = await generateOrderPdfBuffer({
+      kind,
+      order,
+      revision: latestRev,
+      forceHidePrice: !pricingPolicy.showPrices,
+    });
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `inline; filename="${order.orderNumber}.pdf"`);
     res.send(pdf);

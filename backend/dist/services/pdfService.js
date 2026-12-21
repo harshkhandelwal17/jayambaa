@@ -100,7 +100,11 @@ async function generateOrderPdfBuffer(input) {
     const isProduction = input.kind === 'PRODUCTION_JOB_SHEET';
     const showPrice = isProduction
         ? Boolean(settings?.showPricingOnProductionPdf) && input.order.pricingModeSnapshot !== 'HIDDEN'
-        : input.order.pricingModeSnapshot !== 'HIDDEN';
+        : input.forceHidePrice
+            ? false
+            : input.forceShowPrice
+                ? true
+                : input.order.pricingModeSnapshot !== 'HIDDEN' && settings?.pricingVisibility !== 'HIDDEN';
     // Fetch all unique product images in parallel (2.5s timeout each)
     const uniqueUrls = Array.from(new Set(items.map((i) => i.productImage).filter((u) => Boolean(u))));
     const imageEntries = await Promise.all(uniqueUrls.map(async (url) => [url, await fetchImageBuffer(url)]));

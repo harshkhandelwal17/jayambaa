@@ -12,6 +12,8 @@ interface RenderPdfInput {
   order: IOrder;
   revision?: IOrderRevision | null;
   productionJob?: IProductionJob | null;
+  forceHidePrice?: boolean;
+  forceShowPrice?: boolean;
 }
 
 const CAP_HEX_MAP: Record<string, string> = {
@@ -119,7 +121,11 @@ export async function generateOrderPdfBuffer(input: RenderPdfInput): Promise<Buf
   const isProduction = input.kind === 'PRODUCTION_JOB_SHEET';
   const showPrice = isProduction
     ? Boolean(settings?.showPricingOnProductionPdf) && input.order.pricingModeSnapshot !== 'HIDDEN'
-    : input.order.pricingModeSnapshot !== 'HIDDEN';
+    : input.forceHidePrice
+    ? false
+    : input.forceShowPrice
+    ? true
+    : input.order.pricingModeSnapshot !== 'HIDDEN' && settings?.pricingVisibility !== 'HIDDEN';
 
   // Fetch all unique product images in parallel (2.5s timeout each)
   const uniqueUrls = Array.from(new Set(items.map((i) => i.productImage).filter((u): u is string => Boolean(u))));

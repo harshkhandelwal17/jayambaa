@@ -161,10 +161,13 @@ router.post('/', (0, errorAndValidation_1.validateBody)(submitOrderSchema), asyn
 router.get('/', async (req, res, next) => {
     try {
         const customer = req.auth.customer;
-        const orders = await Order_1.Order.find({ customerId: customer._id }).sort({ createdAt: -1 }).limit(100).lean();
+        const [orders, pricingPolicy] = await Promise.all([
+            Order_1.Order.find({ customerId: customer._id }).sort({ createdAt: -1 }).limit(100).lean(),
+            (0, configEngineService_1.resolveEffectivePricingPolicy)(customer),
+        ]);
         res.json({
             success: true,
-            orders: orders.map((o) => sanitizeOrderForCustomer(o)),
+            orders: orders.map((o) => sanitizeOrderForCustomer(o, !pricingPolicy.showPrices)),
         });
     }
     catch (err) {
@@ -297,10 +300,13 @@ router.get('/:id/pdf', async (req, res, next) => {
         const order = await Order_1.Order.findOne({ _id: req.params.id, customerId: customer._id });
         if (!order)
             throw new errors_1.AppError('Order not found', 404, 'ORDER_NOT_FOUND');
-        const latestRev = await OrderRevision_1.OrderRevision.findOne({
-            orderId: order._id,
-            revisionNumber: order.currentRevision,
-        });
+        const [latestRev, pricingPolicy] = await Promise.all([
+            OrderRevision_1.OrderRevision.findOne({
+                orderId: order._id,
+                revisionNumber: order.currentRevision,
+            }),
+            (0, configEngineService_1.resolveEffectivePricingPolicy)(customer),
+        ]);
         const kind = order.status === 'CONFIRMED' ||
             order.status === 'RELEASED_TO_PRODUCTION' ||
             order.status === 'IN_PRODUCTION' ||
@@ -308,7 +314,12 @@ router.get('/:id/pdf', async (req, res, next) => {
             order.status === 'COMPLETED'
             ? 'CONFIRMED_ORDER'
             : 'CUSTOMER_RECEIPT';
-        const pdf = await (0, pdfService_1.generateOrderPdfBuffer)({ kind, order, revision: latestRev });
+        const pdf = await (0, pdfService_1.generateOrderPdfBuffer)({
+            kind,
+            order,
+            revision: latestRev,
+            forceHidePrice: !pricingPolicy.showPrices,
+        });
         res.setHeader('Content-Type', 'application/pdf');
         res.setHeader('Content-Disposition', `inline; filename="${order.orderNumber}.pdf"`);
         res.send(pdf);

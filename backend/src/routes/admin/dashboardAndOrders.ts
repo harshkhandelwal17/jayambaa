@@ -742,7 +742,13 @@ router.get('/orders/:id/pdf', async (req, res, next) => {
     const revision = await OrderRevision.findOne({ orderId: order._id, revisionNumber: revNumber });
     const job = await ProductionJob.findOne({ orderId: order._id, revisionNumber: revNumber });
 
-    const pdf = await generateOrderPdfBuffer({ kind, order, revision, productionJob: job });
+    const pdf = await generateOrderPdfBuffer({
+      kind,
+      order,
+      revision,
+      productionJob: job,
+      forceShowPrice: kind !== 'PRODUCTION_JOB_SHEET',
+    });
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `inline; filename="${order.orderNumber}-${kind}-R${revNumber}.pdf"`);
     res.send(pdf);
