@@ -224,6 +224,7 @@ const validateConfigSchema = z.object({
   capTypeId: z.string().optional(),
   capColourId: z.string().optional(),
   secondaryCapColourId: z.string().optional(),
+  capSplit: z.array(z.object({ capColourId: z.string(), quantity: z.number().int().positive() })).optional(),
   selectedAccessories: z.array(z.object({ code: z.string(), quantity: z.number().int().positive().optional() })).optional(),
   quantityMode: z.enum(['PIECES', 'PACKS']).default('PIECES'),
   quantityValue: z.number(),

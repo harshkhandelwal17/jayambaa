@@ -229,18 +229,22 @@ export async function generateOrderPdfBuffer(input: RenderPdfInput): Promise<Buf
           ? item.accessories.map((a) => `${a.label} (${a.quantity})`).join(', ')
           : 'None';
       const capHex = resolveCapHex(item.capColourName, item.capColourHex);
+      const hasSplit = Array.isArray(item.capSplit) && item.capSplit.length > 1;
       const capText = item.capRequired
-        ? `${item.capColourName || 'Standard'}${item.capTypeName ? ` (${item.capTypeName})` : ''}${
-            item.secondaryCapColourName ? ` / 2nd: ${item.secondaryCapColourName}` : ''
-          }`
+        ? hasSplit
+          ? item.capSplit!.map((s) => `${s.capColourName}: ${s.quantity}`).join(', ')
+          : `${item.capColourName || 'Standard'}${item.capTypeName ? ` (${item.capTypeName})` : ''}${
+              item.secondaryCapColourName ? ` / 2nd: ${item.secondaryCapColourName}` : ''
+            }`
         : 'Without Cap';
       const qtyBreakdown = isProduction
         ? `Bottle: ${item.quantityPieces} | Cap: ${item.capRequired ? item.quantityPieces : 0}`
         : `Incl: ${(item.includedComponents || []).join(', ') || '-'}`;
       const detailsText = `${qtyBreakdown}\nAcc: ${accessoriesText}`;
 
+      const capTitleHeight = doc.heightOfString(capText, { width: 118 });
       const textHeight = doc.heightOfString(detailsText, { width: 132 });
-      const rowHeight = Math.max(52, textHeight + 28);
+      const rowHeight = Math.max(52, capTitleHeight + textHeight + 18);
 
       if (cursorY + rowHeight > 745) {
         doc.addPage();
@@ -280,16 +284,27 @@ export async function generateOrderPdfBuffer(input: RenderPdfInput): Promise<Buf
       doc.restore();
       doc.fillColor('#111111').font('Helvetica').fontSize(8).text(item.bodyColour, 237, cursorY + 16, { width: 59 });
 
-      // Cap colour swatch + Cap & Accessories details
+      // Cap colour swatch(es) + Cap & Accessories details
       if (item.capRequired) {
-        doc.save();
-        doc.circle(305, cursorY + 6, 5).fillAndStroke(capHex, '#1F2429');
-        doc.restore();
-        doc.fillColor('#111111').font('Helvetica-Bold').fontSize(8.2).text(capText, 314, cursorY + 2, { width: 118 });
+        if (hasSplit) {
+          let swatchX = 304;
+          item.capSplit!.slice(0, 4).forEach((s) => {
+            doc.save();
+            doc.circle(swatchX, cursorY + 6, 4).fillAndStroke(resolveCapHex(s.capColourName, s.capColourHex), '#1F2429');
+            doc.restore();
+            swatchX += 9;
+          });
+          doc.fillColor('#111111').font('Helvetica-Bold').fontSize(8).text(capText, swatchX + 2, cursorY + 2, { width: Math.max(85, 432 - swatchX) });
+        } else {
+          doc.save();
+          doc.circle(305, cursorY + 6, 5).fillAndStroke(capHex, '#1F2429');
+          doc.restore();
+          doc.fillColor('#111111').font('Helvetica-Bold').fontSize(8.2).text(capText, 314, cursorY + 2, { width: 118 });
+        }
       } else {
         doc.fillColor('#991B1B').font('Helvetica-Bold').fontSize(8.2).text('WITHOUT CAP', 300, cursorY + 2, { width: 132 });
       }
-      doc.fillColor('#333333').font('Helvetica').fontSize(7.6).text(detailsText, 300, cursorY + 16, { width: 132 });
+      doc.fillColor('#333333').font('Helvetica').fontSize(7.6).text(detailsText, 300, cursorY + Math.max(16, capTitleHeight + 5), { width: 132 });
 
       // Quantity (pieces & packs)
       doc.fillColor('#111111').font('Helvetica-Bold').fontSize(9).text(`${item.quantityPieces} pcs`, 434, cursorY + 2, {

@@ -10,6 +10,7 @@ interface AdminOrderRow {
   _id: string;
   orderNumber: string;
   status: string;
+  paymentStatus?: 'UNPAID' | 'PARTIAL' | 'PAID';
   source?: 'CUSTOMER_WEB' | 'ADMIN_PHONE' | 'REPEAT_ORDER';
   totalLines: number;
   totalQuantityPieces: number;
@@ -88,6 +89,21 @@ export const AdminOrdersPage: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['admin-orders'] });
       queryClient.invalidateQueries({ queryKey: ['admin-dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['admin-notifications'] });
+    },
+  });
+
+  const quickPayMutation = useMutation({
+    mutationFn: ({ id, orderNumber }: { id: string; orderNumber: string }) =>
+      apiFetch(`/admin/orders/${id}/payment`, {
+        method: 'PATCH',
+        body: JSON.stringify({ paymentStatus: 'PAID', paymentMode: 'CASH' }),
+      }).then(() => orderNumber),
+    onSuccess: (orderNumber) => {
+      setToastMsg(`${orderNumber} marked Paid`);
+      setTimeout(() => setToastMsg(''), 3500);
+      queryClient.invalidateQueries({ queryKey: ['admin-orders'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-customers'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-reports'] });
     },
   });
 
@@ -257,6 +273,19 @@ export const AdminOrdersPage: React.FC = () => {
                           Repeat
                         </span>
                       )}
+                      {o.status !== 'CANCELLED' && (
+                        <span
+                          className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                            o.paymentStatus === 'PAID'
+                              ? 'bg-green-100 text-green-800'
+                              : o.paymentStatus === 'PARTIAL'
+                              ? 'bg-amber-100 text-amber-800'
+                              : 'bg-orange-100 text-[#9A3412]'
+                          }`}
+                        >
+                          {o.paymentStatus === 'PAID' ? 'Paid' : o.paymentStatus === 'PARTIAL' ? 'Partial' : 'Khata Due'}
+                        </span>
+                      )}
                     </div>
 
                     <p className="text-sm font-bold text-[#17212B] truncate mt-0.5">
@@ -309,33 +338,21 @@ export const AdminOrdersPage: React.FC = () => {
                   </a>
 
                   {(o.status === 'RECEIVED' || o.status === 'UNDER_REVIEW') && (
-                    <>
-                      <button
-                        type="button"
-                        disabled={quickStatusMutation.isPending}
-                        onClick={() =>
-                          quickStatusMutation.mutate({ id: o._id, nextStatus: 'CONFIRMED', orderNumber: o.orderNumber })
-                        }
-                        className="min-h-[38px] px-3 rounded-lg bg-[#287A38] hover:bg-[#185A2A] text-white text-xs font-bold inline-flex items-center gap-1 disabled:opacity-50"
-                      >
-                        <Check className="w-3.5 h-3.5" /> Confirm
-                      </button>
-                      <button
-                        type="button"
-                        disabled={quickStatusMutation.isPending}
-                        onClick={() =>
-                          quickStatusMutation.mutate({
-                            id: o._id,
-                            nextStatus: 'RELEASED_TO_PRODUCTION',
-                            orderNumber: o.orderNumber,
-                            confirmAndRelease: true,
-                          })
-                        }
-                        className="min-h-[38px] px-3 rounded-lg bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold inline-flex items-center gap-1 disabled:opacity-50"
-                      >
-                        <Factory className="w-3.5 h-3.5" /> Confirm &amp; Release
-                      </button>
-                    </>
+                    <button
+                      type="button"
+                      disabled={quickStatusMutation.isPending}
+                      onClick={() =>
+                        quickStatusMutation.mutate({
+                          id: o._id,
+                          nextStatus: 'RELEASED_TO_PRODUCTION',
+                          orderNumber: o.orderNumber,
+                          confirmAndRelease: true,
+                        })
+                      }
+                      className="min-h-[38px] px-3 rounded-lg bg-[#287A38] hover:bg-[#185A2A] text-white text-xs font-bold inline-flex items-center gap-1 disabled:opacity-50"
+                    >
+                      <Factory className="w-3.5 h-3.5" /> Confirm &amp; Send to Plant
+                    </button>
                   )}
 
                   {o.status === 'CONFIRMED' && (
@@ -375,6 +392,17 @@ export const AdminOrdersPage: React.FC = () => {
                   >
                     <Printer className="w-3.5 h-3.5" /> Print
                   </button>
+
+                  {o.status !== 'CANCELLED' && o.paymentStatus !== 'PAID' && (
+                    <button
+                      type="button"
+                      disabled={quickPayMutation.isPending}
+                      onClick={() => quickPayMutation.mutate({ id: o._id, orderNumber: o.orderNumber })}
+                      className="min-h-[38px] px-2.5 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-800 text-xs font-bold inline-flex items-center gap-1 disabled:opacity-50"
+                    >
+                      ₹ Paid
+                    </button>
+                  )}
 
                   <Link
                     to={`/admin/orders/${o._id}`}

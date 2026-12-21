@@ -7,6 +7,7 @@ const express_1 = require("express");
 const argon2_1 = __importDefault(require("argon2"));
 const zod_1 = require("zod");
 const Customer_1 = require("../../models/Customer");
+const Order_1 = require("../../models/Order");
 const User_1 = require("../../models/User");
 const CustomerPricing_1 = require("../../models/CustomerPricing");
 const Counter_1 = require("../../models/Counter");
@@ -26,7 +27,33 @@ router.get('/customers', async (req, res, next) => {
             const rx = new RegExp(q, 'i');
             filter.$or = [{ companyName: rx }, { contactName: rx }, { customerCode: rx }, { mobile: rx }, { city: rx }];
         }
-        const customers = await Customer_1.Customer.find(filter).sort({ createdAt: -1 }).lean();
+        const [customersRaw, khataAgg] = await Promise.all([
+            Customer_1.Customer.find(filter).sort({ createdAt: -1 }).lean(),
+            Order_1.Order.aggregate([
+                { $match: { status: { $ne: 'CANCELLED' } } },
+                {
+                    $group: {
+                        _id: '$customerId',
+                        totalBilledPaise: { $sum: '$totalAmountPaise' },
+                        totalPaidPaise: { $sum: { $ifNull: ['$paidAmountPaise', 0] } },
+                    },
+                },
+            ]),
+        ]);
+        const khataMap = new Map();
+        for (const row of khataAgg) {
+            const billed = row.totalBilledPaise || 0;
+            const paid = row.totalPaidPaise || 0;
+            khataMap.set(String(row._id), {
+                totalBilledPaise: billed,
+                totalPaidPaise: paid,
+                khataDuePaise: Math.max(0, billed - paid),
+            });
+        }
+        const customers = customersRaw.map((c) => ({
+            ...c,
+            ...(khataMap.get(String(c._id)) || { totalBilledPaise: 0, totalPaidPaise: 0, khataDuePaise: 0 }),
+        }));
         res.json({ success: true, customers });
     }
     catch (err) {

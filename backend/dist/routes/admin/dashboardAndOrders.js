@@ -164,6 +164,7 @@ const adminOrderLineSchema = zod_1.z.object({
     capTypeId: zod_1.z.string().optional(),
     capColourId: zod_1.z.string().optional(),
     secondaryCapColourId: zod_1.z.string().optional(),
+    capSplit: zod_1.z.array(zod_1.z.object({ capColourId: zod_1.z.string(), quantity: zod_1.z.number().int().positive() })).optional(),
     selectedAccessories: zod_1.z.array(zod_1.z.object({ code: zod_1.z.string(), quantity: zod_1.z.number().int().positive().optional() })).optional(),
     quantityMode: zod_1.z.enum(['PIECES', 'PACKS']).default('PIECES'),
     quantityValue: zod_1.z.number().positive(),
@@ -296,6 +297,7 @@ router.post('/orders', (0, auth_1.requirePermission)('orders:write'), (0, errorA
                     capTypeName: item.capTypeName,
                     capColourName: item.capColourName,
                     secondaryCapColourName: item.secondaryCapColourName,
+                    capSplit: item.capSplit || [],
                     includedComponents: item.includedComponents,
                     accessories: item.accessories.map((a) => ({ code: a.code, label: a.label, quantity: a.quantity })),
                     packingInfo: `${item.packCount} packs x ${item.piecesPerPack} pcs`,
@@ -381,6 +383,13 @@ router.put('/orders/:id', (0, auth_1.requirePermission)('orders:write'), (0, err
         order.totalLines = builtItems.length;
         order.totalQuantityPieces = nextQty;
         order.totalAmountPaise = totalAmountPaise;
+        const currentPaid = order.paidAmountPaise || 0;
+        order.paymentStatus =
+            totalAmountPaise > 0 && currentPaid >= totalAmountPaise
+                ? 'PAID'
+                : currentPaid > 0
+                    ? 'PARTIAL'
+                    : 'UNPAID';
         if (req.body.customerNote !== undefined)
             order.customerNote = req.body.customerNote;
         if (req.body.internalNotes !== undefined)
@@ -439,6 +448,7 @@ router.put('/orders/:id', (0, auth_1.requirePermission)('orders:write'), (0, err
                     capTypeName: item.capTypeName,
                     capColourName: item.capColourName,
                     secondaryCapColourName: item.secondaryCapColourName,
+                    capSplit: item.capSplit || [],
                     includedComponents: item.includedComponents,
                     accessories: item.accessories.map((a) => ({ code: a.code, label: a.label, quantity: a.quantity })),
                     packingInfo: `${item.packCount} packs x ${item.piecesPerPack} pcs`,
@@ -550,6 +560,7 @@ router.post('/orders/:id/status', (0, auth_1.requirePermission)('orders:write'),
                         capTypeName: item.capTypeName,
                         capColourName: item.capColourName,
                         secondaryCapColourName: item.secondaryCapColourName,
+                        capSplit: item.capSplit || [],
                         includedComponents: item.includedComponents,
                         accessories: item.accessories.map((a) => ({ code: a.code, label: a.label, quantity: a.quantity })),
                         packingInfo: `${item.packCount} packs x ${item.piecesPerPack} pcs`,
@@ -584,6 +595,64 @@ router.post('/orders/:id/status', (0, auth_1.requirePermission)('orders:write'),
             entityType: 'Order',
             entityId: order._id.toString(),
             metadata: { orderNumber: order.orderNumber, reason: req.body.reason },
+            ipAddress: req.ip,
+        });
+        res.json({ success: true, order });
+    }
+    catch (err) {
+        next(err);
+    }
+});
+const paymentUpdateSchema = zod_1.z.object({
+    paymentStatus: zod_1.z.enum(['UNPAID', 'PARTIAL', 'PAID']),
+    paidAmountPaise: zod_1.z.number().int().nonnegative().optional(),
+    paymentMode: zod_1.z.enum(['CASH', 'UPI', 'BANK_TRANSFER', 'CHEQUE', 'CREDIT']).optional(),
+    paymentNote: zod_1.z.string().max(400).optional(),
+});
+router.patch('/orders/:id/payment', (0, auth_1.requirePermission)('orders:write'), (0, errorAndValidation_1.validateBody)(paymentUpdateSchema), async (req, res, next) => {
+    try {
+        const order = await Order_1.Order.findById(req.params.id);
+        if (!order)
+            throw new errors_1.AppError('Order not found', 404, 'ORDER_NOT_FOUND');
+        const total = order.totalAmountPaise || 0;
+        let paid = 0;
+        let nextStatus = req.body.paymentStatus;
+        if (nextStatus === 'PAID') {
+            paid = total;
+        }
+        else if (nextStatus === 'UNPAID') {
+            paid = 0;
+        }
+        else {
+            paid = Math.min(total, Math.max(0, req.body.paidAmountPaise ?? order.paidAmountPaise ?? 0));
+            if (total > 0 && paid >= total)
+                nextStatus = 'PAID';
+            else if (paid === 0)
+                nextStatus = 'UNPAID';
+        }
+        order.paymentStatus = nextStatus;
+        order.paidAmountPaise = paid;
+        if (req.body.paymentMode) {
+            order.paymentMode = req.body.paymentMode;
+        }
+        else if (nextStatus === 'UNPAID') {
+            order.paymentMode = 'CREDIT';
+        }
+        if (req.body.paymentNote !== undefined)
+            order.paymentNote = req.body.paymentNote;
+        order.paymentUpdatedAt = new Date();
+        await order.save();
+        await (0, auditService_1.recordAuditLog)({
+            actor: req.auth.user,
+            action: 'ORDER_PAYMENT_UPDATED',
+            entityType: 'Order',
+            entityId: order._id.toString(),
+            metadata: {
+                orderNumber: order.orderNumber,
+                paymentStatus: order.paymentStatus,
+                paidAmountPaise: order.paidAmountPaise,
+                paymentMode: order.paymentMode,
+            },
             ipAddress: req.ip,
         });
         res.json({ success: true, order });

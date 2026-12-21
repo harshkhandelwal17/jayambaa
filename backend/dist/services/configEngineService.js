@@ -128,20 +128,61 @@ async function validateAndBuildOrderLine(input, customer) {
         }
     }
     let resolvedSecCapDoc = secondaryCapColourDoc;
+    let resolvedCapSplit = [];
+    let effectiveCapColourDoc = capColourDoc;
     if (capRequired) {
-        if (!input.capColourId) {
-            throw new errors_1.AppError('Please select a cap colour', 400, 'CAP_COLOUR_REQUIRED');
+        if (input.capSplit && input.capSplit.length > 0) {
+            const mergedSplit = new Map();
+            for (const entry of input.capSplit) {
+                if (!mongoose_1.default.isValidObjectId(entry.capColourId)) {
+                    throw new errors_1.AppError('Invalid cap colour in split selection', 400, 'INVALID_CAP_COLOUR');
+                }
+                if (!Number.isInteger(entry.quantity) || entry.quantity < 1) {
+                    throw new errors_1.AppError('Each split cap colour quantity must be at least 1', 400, 'INVALID_CAP_SPLIT');
+                }
+                mergedSplit.set(entry.capColourId, (mergedSplit.get(entry.capColourId) || 0) + entry.quantity);
+            }
+            const splitIds = Array.from(mergedSplit.keys());
+            const splitDocs = await CapColour_1.CapColour.find({ _id: { $in: splitIds }, isActive: true }).lean();
+            const docById = new Map(splitDocs.map((d) => [d._id.toString(), d]));
+            let splitTotal = 0;
+            for (const [id, qty] of mergedSplit.entries()) {
+                const doc = docById.get(id);
+                if (!doc) {
+                    throw new errors_1.AppError('One of the selected cap colours was not found', 400, 'CAP_COLOUR_NOT_FOUND');
+                }
+                if (product.compatibleCapColourIds.length > 0 &&
+                    !product.compatibleCapColourIds.some((cid) => cid.toString() === doc._id.toString())) {
+                    throw new errors_1.AppError(`${doc.name} cap is not compatible with this product`, 400, 'INCOMPATIBLE_CAP_COLOUR');
+                }
+                splitTotal += qty;
+                resolvedCapSplit.push({
+                    capColourId: doc._id,
+                    capColourName: doc.name,
+                    capColourHex: doc.hex,
+                    quantity: qty,
+                });
+            }
+            if (splitTotal !== requestedPieces) {
+                throw new errors_1.AppError(`Split cap quantities (${splitTotal}) must equal bottle quantity (${requestedPieces})`, 400, 'INVALID_CAP_SPLIT');
+            }
+            effectiveCapColourDoc = docById.get(splitIds[0]) || null;
         }
-        if (!capColourDoc || !capColourDoc.isActive) {
-            throw new errors_1.AppError('Selected cap colour not found', 400, 'CAP_COLOUR_NOT_FOUND');
-        }
-        if (product.compatibleCapColourIds.length > 0 &&
-            !product.compatibleCapColourIds.some((id) => id.toString() === capColourDoc._id.toString())) {
-            throw new errors_1.AppError('Selected cap colour is not compatible with this product', 400, 'INCOMPATIBLE_CAP_COLOUR');
+        else {
+            if (!input.capColourId) {
+                throw new errors_1.AppError('Please select a cap colour', 400, 'CAP_COLOUR_REQUIRED');
+            }
+            if (!capColourDoc || !capColourDoc.isActive) {
+                throw new errors_1.AppError('Selected cap colour not found', 400, 'CAP_COLOUR_NOT_FOUND');
+            }
+            if (product.compatibleCapColourIds.length > 0 &&
+                !product.compatibleCapColourIds.some((id) => id.toString() === capColourDoc._id.toString())) {
+                throw new errors_1.AppError('Selected cap colour is not compatible with this product', 400, 'INCOMPATIBLE_CAP_COLOUR');
+            }
         }
         if (product.restrictions?.dualNeck) {
             if (!input.secondaryCapColourId) {
-                resolvedSecCapDoc = capColourDoc;
+                resolvedSecCapDoc = effectiveCapColourDoc;
             }
             if (!resolvedSecCapDoc || !resolvedSecCapDoc.isActive) {
                 throw new errors_1.AppError('Secondary neck cap colour is invalid', 400, 'INVALID_SECONDARY_CAP_COLOUR');
@@ -248,13 +289,16 @@ async function validateAndBuildOrderLine(input, customer) {
         capRequired,
         capTypeId: capTypeDoc?._id,
         capTypeName: capTypeDoc?.name || (capRequired ? 'Standard Cap' : ''),
-        capColourId: capColourDoc?._id,
-        capColourName: capColourDoc?.name || '',
-        capColourHex: capColourDoc?.hex || '',
-        capColourImage: capColourDoc?.imageUrl || '',
+        capColourId: effectiveCapColourDoc?._id,
+        capColourName: resolvedCapSplit.length > 1
+            ? resolvedCapSplit.map((s) => `${s.capColourName} (${s.quantity})`).join(' + ')
+            : effectiveCapColourDoc?.name || '',
+        capColourHex: effectiveCapColourDoc?.hex || '',
+        capColourImage: effectiveCapColourDoc?.imageUrl || '',
         secondaryCapColourId: resolvedSecCapDoc?._id,
         secondaryCapColourName: resolvedSecCapDoc?.name || '',
         secondaryCapColourHex: resolvedSecCapDoc?.hex || '',
+        capSplit: resolvedCapSplit,
         includedComponents: product.includedComponents,
         accessories: builtAccessories,
         quantityMode: input.quantityMode,

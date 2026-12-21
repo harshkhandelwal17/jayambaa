@@ -9,6 +9,13 @@ export interface ISelectedAccessoryItem {
   lineTotalPaise: number;
 }
 
+export interface ICapSplitItem {
+  capColourId?: mongoose.Types.ObjectId;
+  capColourName: string;
+  capColourHex?: string;
+  quantity: number;
+}
+
 export interface IOrderLineSnapshot {
   lineId: string;
   productId: mongoose.Types.ObjectId;
@@ -33,6 +40,7 @@ export interface IOrderLineSnapshot {
   secondaryCapColourId?: mongoose.Types.ObjectId;
   secondaryCapColourName?: string;
   secondaryCapColourHex?: string;
+  capSplit?: ICapSplitItem[];
   includedComponents: string[];
   accessories: ISelectedAccessoryItem[];
   quantityMode: 'PIECES' | 'PACKS';
@@ -69,6 +77,14 @@ export const orderLineSnapshotSchema = new Schema<IOrderLineSnapshot>(
     secondaryCapColourId: { type: Schema.Types.ObjectId, ref: 'CapColour' },
     secondaryCapColourName: { type: String, default: '' },
     secondaryCapColourHex: { type: String, default: '' },
+    capSplit: [
+      {
+        capColourId: { type: Schema.Types.ObjectId, ref: 'CapColour' },
+        capColourName: { type: String, required: true },
+        capColourHex: { type: String, default: '' },
+        quantity: { type: Number, required: true, min: 1 },
+      },
+    ],
     includedComponents: { type: [String], default: [] },
     accessories: [
       {

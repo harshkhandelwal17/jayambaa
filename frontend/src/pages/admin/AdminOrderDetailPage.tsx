@@ -109,6 +109,10 @@ export const AdminOrderDetailPage: React.FC = () => {
           productionInstructions: string;
           totalQuantityPieces: number;
           totalAmountPaise: number;
+          paymentStatus?: 'UNPAID' | 'PARTIAL' | 'PAID';
+          paidAmountPaise?: number;
+          paymentMode?: 'CASH' | 'UPI' | 'BANK_TRANSFER' | 'CHEQUE' | 'CREDIT';
+          paymentNote?: string;
           createdAt: string;
           customerSnapshot: {
             customerCode: string;
@@ -159,6 +163,9 @@ export const AdminOrderDetailPage: React.FC = () => {
   const [changeReason, setChangeReason] = React.useState('');
   const [confirmCancel, setConfirmCancel] = React.useState(false);
   const [feedbackMsg, setFeedbackMsg] = React.useState('');
+  const [payAmountPaise, setPayAmountPaise] = React.useState(0);
+  const [payMode, setPayMode] = React.useState<'CASH' | 'UPI' | 'BANK_TRANSFER' | 'CHEQUE' | 'CREDIT'>('CASH');
+  const [payNote, setPayNote] = React.useState('');
 
   React.useEffect(() => {
     if (order) {
@@ -167,6 +174,9 @@ export const AdminOrderDetailPage: React.FC = () => {
       setProductionInstructions(order.productionInstructions || '');
       setPriority(order.priority || 'NORMAL');
       setConfirmCancel(false);
+      setPayAmountPaise(order.paidAmountPaise || 0);
+      setPayMode(order.paymentMode || 'CREDIT');
+      setPayNote(order.paymentNote || '');
     }
   }, [order]);
 
@@ -231,29 +241,31 @@ export const AdminOrderDetailPage: React.FC = () => {
     setPickerLineId(newId);
   };
 
+  const buildEditPayload = () => ({
+    version: order?.version,
+    changeReason: changeReason.trim().length >= 3 ? changeReason.trim() : 'Updated by administrator',
+    internalNotes,
+    productionInstructions,
+    priority,
+    items: editItems.map((i) => ({
+      lineId: i.lineId,
+      productId: i.productId,
+      variantKey: i.variantKey,
+      capRequired: i.capRequired,
+      capTypeId: i.capTypeId,
+      capColourId: i.capRequired ? i.capColourId : undefined,
+      selectedAccessories: i.accessories.map((a) => ({ code: a.code, quantity: a.quantity })),
+      quantityMode: 'PIECES',
+      quantityValue: i.quantityPieces,
+      overrideUnitPricePaise: i.unitPricePaise,
+    })),
+  });
+
   const saveEditMutation = useMutation({
     mutationFn: () =>
       apiFetch(`/admin/orders/${id}`, {
         method: 'PUT',
-        body: JSON.stringify({
-          version: order?.version,
-          changeReason: changeReason.trim().length >= 3 ? changeReason.trim() : 'Updated by administrator',
-          internalNotes,
-          productionInstructions,
-          priority,
-          items: editItems.map((i) => ({
-            lineId: i.lineId,
-            productId: i.productId,
-            variantKey: i.variantKey,
-            capRequired: i.capRequired,
-            capTypeId: i.capTypeId,
-            capColourId: i.capRequired ? i.capColourId : undefined,
-            selectedAccessories: i.accessories.map((a) => ({ code: a.code, quantity: a.quantity })),
-            quantityMode: 'PIECES',
-            quantityValue: i.quantityPieces,
-            overrideUnitPricePaise: i.unitPricePaise,
-          })),
-        }),
+        body: JSON.stringify(buildEditPayload()),
       }),
     onSuccess: () => {
       setChangeReason('');
@@ -266,14 +278,22 @@ export const AdminOrderDetailPage: React.FC = () => {
   });
 
   const transitionMutation = useMutation({
-    mutationFn: (arg: string | { status: string; confirmAndRelease?: boolean }) => {
+    mutationFn: async (arg: string | { status: string; confirmAndRelease?: boolean }) => {
       const payload = typeof arg === 'string' ? { status: arg } : arg;
-      return apiFetch(`/admin/orders/${id}/status`, {
+      if (hasUnsavedChanges && payload.status === 'RELEASED_TO_PRODUCTION') {
+        await apiFetch(`/admin/orders/${id}`, {
+          method: 'PUT',
+          body: JSON.stringify(buildEditPayload()),
+        });
+      }
+      await apiFetch(`/admin/orders/${id}/status`, {
         method: 'POST',
         body: JSON.stringify(payload),
-      }).then(() => payload.status);
+      });
+      return payload.status;
     },
     onSuccess: (nextStatus) => {
+      setChangeReason('');
       setConfirmCancel(false);
       setFeedbackMsg(`Order marked ${nextStatus.replace(/_/g, ' ')}`);
       setTimeout(() => setFeedbackMsg(''), 3500);
@@ -281,6 +301,27 @@ export const AdminOrderDetailPage: React.FC = () => {
       queryClient.invalidateQueries({ queryKey: ['admin-orders'] });
       queryClient.invalidateQueries({ queryKey: ['admin-dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['admin-notifications'] });
+    },
+  });
+
+  const paymentMutation = useMutation({
+    mutationFn: (payload: {
+      paymentStatus: 'UNPAID' | 'PARTIAL' | 'PAID';
+      paidAmountPaise?: number;
+      paymentMode?: 'CASH' | 'UPI' | 'BANK_TRANSFER' | 'CHEQUE' | 'CREDIT';
+      paymentNote?: string;
+    }) =>
+      apiFetch(`/admin/orders/${id}/payment`, {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      }),
+    onSuccess: () => {
+      setFeedbackMsg('Payment & Khata updated!');
+      setTimeout(() => setFeedbackMsg(''), 3500);
+      queryClient.invalidateQueries({ queryKey: ['admin-order', id] });
+      queryClient.invalidateQueries({ queryKey: ['admin-orders'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-customers'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-reports'] });
     },
   });
 
@@ -367,35 +408,15 @@ export const AdminOrderDetailPage: React.FC = () => {
             )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {order.status === 'RECEIVED' && (
+            {(order.status === 'RECEIVED' || order.status === 'UNDER_REVIEW') && (
               <button
                 type="button"
-                disabled={transitionMutation.isPending || hasUnsavedChanges}
-                onClick={() => transitionMutation.mutate('UNDER_REVIEW')}
-                className="min-h-[40px] px-3.5 rounded-xl border border-amber-300 bg-amber-50 text-amber-900 font-bold text-xs sm:text-sm disabled:opacity-50"
+                disabled={transitionMutation.isPending || saveEditMutation.isPending}
+                onClick={() => transitionMutation.mutate({ status: 'RELEASED_TO_PRODUCTION', confirmAndRelease: true })}
+                className="min-h-[40px] px-4 rounded-xl bg-[#287A38] hover:bg-[#185A2A] text-white font-bold text-xs sm:text-sm disabled:opacity-50"
               >
-                Mark Under Review
+                {hasUnsavedChanges ? 'Save, Confirm & Send to Plant' : 'Confirm & Send to Plant'}
               </button>
-            )}
-            {(order.status === 'RECEIVED' || order.status === 'UNDER_REVIEW') && (
-              <>
-                <button
-                  type="button"
-                  disabled={transitionMutation.isPending || hasUnsavedChanges}
-                  onClick={() => transitionMutation.mutate('CONFIRMED')}
-                  className="min-h-[40px] px-4 rounded-xl bg-[#287A38] text-white font-bold text-xs sm:text-sm disabled:opacity-50"
-                >
-                  Confirm Order
-                </button>
-                <button
-                  type="button"
-                  disabled={transitionMutation.isPending || hasUnsavedChanges}
-                  onClick={() => transitionMutation.mutate({ status: 'RELEASED_TO_PRODUCTION', confirmAndRelease: true })}
-                  className="min-h-[40px] px-4 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs sm:text-sm disabled:opacity-50"
-                >
-                  Confirm &amp; Release to Plant
-                </button>
-              </>
             )}
             {order.status === 'CONFIRMED' && (
               <button
@@ -452,6 +473,122 @@ export const AdminOrderDetailPage: React.FC = () => {
       {feedbackMsg && (
         <div className="px-4 py-2.5 rounded-xl bg-[#EDF5EF] border border-[#287A38] text-xs font-bold text-[#185A2A] flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4" /> {feedbackMsg}
+        </div>
+      )}
+
+      {/* Payment Collection & Khata Bar */}
+      {order.status !== 'CANCELLED' && (
+        <div className="bg-white border border-[#E4E7EC] rounded-2xl p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-3 text-xs sm:text-sm">
+              <span className="font-bold text-[#17212B]">Payment &amp; Khata:</span>
+              <span className="px-2.5 py-0.5 rounded-full bg-gray-100 font-bold text-[#17212B] tabular-nums">
+                Deal: {formatINR(order.totalAmountPaise)}
+              </span>
+              <span className="px-2.5 py-0.5 rounded-full bg-[#EDF5EF] font-bold text-[#185A2A] tabular-nums">
+                Paid: {formatINR(order.paidAmountPaise || 0)}
+              </span>
+              <span className="px-2.5 py-0.5 rounded-full bg-orange-50 font-bold text-[#C45E08] tabular-nums">
+                Khata Due: {formatINR(Math.max(0, order.totalAmountPaise - (order.paidAmountPaise || 0)))}
+              </span>
+            </div>
+            <span
+              className={`px-2.5 py-0.5 rounded-full text-xs font-extrabold ${
+                order.paymentStatus === 'PAID'
+                  ? 'bg-green-100 text-green-800'
+                  : order.paymentStatus === 'PARTIAL'
+                  ? 'bg-amber-100 text-amber-800'
+                  : 'bg-orange-100 text-[#9A3412]'
+              }`}
+            >
+              {order.paymentStatus === 'PAID' ? 'PAID' : order.paymentStatus === 'PARTIAL' ? 'PARTIAL PAID' : 'KHATA DUE'}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-end gap-2.5">
+            <button
+              type="button"
+              disabled={paymentMutation.isPending}
+              onClick={() =>
+                paymentMutation.mutate({
+                  paymentStatus: 'PAID',
+                  paymentMode: payMode === 'CREDIT' ? 'CASH' : payMode,
+                  paymentNote: payNote,
+                })
+              }
+              className="min-h-[40px] px-3.5 rounded-xl bg-[#287A38] hover:bg-[#185A2A] text-white text-xs font-bold disabled:opacity-50"
+            >
+              ✓ Mark Full Paid
+            </button>
+            <button
+              type="button"
+              disabled={paymentMutation.isPending}
+              onClick={() =>
+                paymentMutation.mutate({
+                  paymentStatus: 'UNPAID',
+                  paymentMode: 'CREDIT',
+                  paymentNote: payNote || 'Added to customer Khata',
+                })
+              }
+              className="min-h-[40px] px-3.5 rounded-xl border border-orange-300 bg-orange-50 text-[#9A3412] text-xs font-bold disabled:opacity-50"
+            >
+              Add to Khata (Due)
+            </button>
+            <div className="flex flex-wrap items-center gap-2 ml-auto">
+              <div>
+                <span className="block text-[10px] font-bold text-gray-500">Collected (₹)</span>
+                <RupeeInput
+                  paise={payAmountPaise}
+                  onChangePaise={setPayAmountPaise}
+                  className="w-24 min-h-[38px] px-2 rounded-lg border border-[#E4E7EC] text-xs font-bold text-right tabular-nums"
+                />
+              </div>
+              <div>
+                <span className="block text-[10px] font-bold text-gray-500">Mode</span>
+                <select
+                  value={payMode}
+                  onChange={(e) => setPayMode(e.target.value as typeof payMode)}
+                  className="min-h-[38px] px-2 rounded-lg border border-[#E4E7EC] bg-white text-xs font-semibold"
+                >
+                  <option value="CASH">Cash</option>
+                  <option value="UPI">UPI</option>
+                  <option value="BANK_TRANSFER">Bank Transfer</option>
+                  <option value="CHEQUE">Cheque</option>
+                  <option value="CREDIT">Khata (Credit)</option>
+                </select>
+              </div>
+              <div>
+                <span className="block text-[10px] font-bold text-gray-500">Note</span>
+                <input
+                  type="text"
+                  value={payNote}
+                  onChange={(e) => setPayNote(e.target.value)}
+                  placeholder="Ref / UTR..."
+                  className="w-28 min-h-[38px] px-2 rounded-lg border border-[#E4E7EC] text-xs"
+                />
+              </div>
+              <button
+                type="button"
+                disabled={paymentMutation.isPending}
+                onClick={() =>
+                  paymentMutation.mutate({
+                    paymentStatus:
+                      payAmountPaise >= order.totalAmountPaise && order.totalAmountPaise > 0
+                        ? 'PAID'
+                        : payAmountPaise > 0
+                        ? 'PARTIAL'
+                        : 'UNPAID',
+                    paidAmountPaise: payAmountPaise,
+                    paymentMode: payMode,
+                    paymentNote: payNote,
+                  })
+                }
+                className="min-h-[38px] px-3 rounded-lg border border-[#287A38] text-[#185A2A] text-xs font-bold mt-3.5"
+              >
+                Save Payment
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

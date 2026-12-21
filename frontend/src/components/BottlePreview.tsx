@@ -447,11 +447,23 @@ export const BottlePreview: React.FC<BottlePreviewProps> = ({
   className = 'w-full h-full',
 }) => {
   const reactUid = React.useId().replace(/[^a-zA-Z0-9]/g, '');
+  const [imgFailed, setImgFailed] = React.useState(false);
 
-  if (imageUrl) {
+  React.useEffect(() => {
+    setImgFailed(false);
+  }, [imageUrl]);
+
+  if (imageUrl && !imgFailed) {
     return (
       <div className={`relative flex items-center justify-center bg-[#F3F5F8] rounded-xl overflow-hidden ${className}`}>
-        <img src={imageUrl} alt={productName} loading="lazy" decoding="async" className="w-full h-full object-contain" />
+        <img
+          src={imageUrl}
+          alt={productName}
+          loading="lazy"
+          decoding="async"
+          onError={() => setImgFailed(true)}
+          className="w-full h-full object-contain"
+        />
       </div>
     );
   }

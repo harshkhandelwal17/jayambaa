@@ -366,6 +366,8 @@ export const AdminReportsPage: React.FC = () => {
             totalOrders: number;
             totalPieces: number;
             totalAmountPaise: number;
+            totalPaidPaise?: number;
+            totalKhataDuePaise?: number;
             confirmedAmountPaise: number;
             completedAmountPaise: number;
             pendingAmountPaise: number;
@@ -627,6 +629,15 @@ export const AdminReportsPage: React.FC = () => {
                 {formatINR(fin?.confirmedAmountPaise || 0)}
               </p>
               <p className="text-[11px] text-gray-500 mt-0.5">Approved business value</p>
+            </div>
+            <div className="bg-white border border-[#E4E7EC] rounded-2xl p-4">
+              <p className="text-xs font-semibold text-gray-500">Collected / Khata Due</p>
+              <p className="text-lg font-extrabold text-[#185A2A] tabular-nums mt-1">
+                {formatINR(fin?.totalPaidPaise || 0)}
+              </p>
+              <p className="text-xs font-bold text-[#C45E08] mt-0.5 tabular-nums">
+                Due: {formatINR(fin?.totalKhataDuePaise || 0)}
+              </p>
             </div>
             <div className="bg-white border border-[#E4E7EC] rounded-2xl p-4">
               <p className="text-xs font-semibold text-gray-500">Completed Value</p>

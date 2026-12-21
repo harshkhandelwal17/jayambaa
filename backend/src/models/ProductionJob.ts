@@ -15,6 +15,7 @@ export interface IProductionJobItem {
   capTypeName?: string;
   capColourName?: string;
   secondaryCapColourName?: string;
+  capSplit?: Array<{ capColourName: string; capColourHex?: string; quantity: number }>;
   includedComponents: string[];
   accessories: Array<{ code: string; label: string; quantity: number }>;
   packingInfo: string;
@@ -75,6 +76,13 @@ const productionJobSchema = new Schema<IProductionJob>(
         capTypeName: { type: String, default: '' },
         capColourName: { type: String, default: '' },
         secondaryCapColourName: { type: String, default: '' },
+        capSplit: [
+          {
+            capColourName: { type: String, required: true },
+            capColourHex: { type: String, default: '' },
+            quantity: { type: Number, required: true, min: 1 },
+          },
+        ],
         includedComponents: { type: [String], default: [] },
         accessories: [
           {

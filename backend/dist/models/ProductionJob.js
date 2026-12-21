@@ -64,6 +64,13 @@ const productionJobSchema = new mongoose_1.Schema({
             capTypeName: { type: String, default: '' },
             capColourName: { type: String, default: '' },
             secondaryCapColourName: { type: String, default: '' },
+            capSplit: [
+                {
+                    capColourName: { type: String, required: true },
+                    capColourHex: { type: String, default: '' },
+                    quantity: { type: Number, required: true, min: 1 },
+                },
+            ],
             includedComponents: { type: [String], default: [] },
             accessories: [
                 {

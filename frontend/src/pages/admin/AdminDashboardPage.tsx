@@ -243,31 +243,21 @@ export const AdminDashboardPage: React.FC = () => {
                   </a>
 
                   {(o.status === 'RECEIVED' || o.status === 'UNDER_REVIEW') && (
-                    <>
-                      <button
-                        type="button"
-                        disabled={quickStatusMutation.isPending}
-                        onClick={() => quickStatusMutation.mutate({ id: o._id, status: 'CONFIRMED', orderNumber: o.orderNumber })}
-                        className="min-h-[38px] px-3 rounded-lg bg-[#287A38] text-white text-xs font-bold inline-flex items-center gap-1 disabled:opacity-50"
-                      >
-                        <Check className="w-3.5 h-3.5" /> Confirm
-                      </button>
-                      <button
-                        type="button"
-                        disabled={quickStatusMutation.isPending}
-                        onClick={() =>
-                          quickStatusMutation.mutate({
-                            id: o._id,
-                            status: 'RELEASED_TO_PRODUCTION',
-                            orderNumber: o.orderNumber,
-                            confirmAndRelease: true,
-                          })
-                        }
-                        className="min-h-[38px] px-3 rounded-lg bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold inline-flex items-center gap-1 disabled:opacity-50"
-                      >
-                        <Factory className="w-3.5 h-3.5" /> Confirm &amp; Release
-                      </button>
-                    </>
+                    <button
+                      type="button"
+                      disabled={quickStatusMutation.isPending}
+                      onClick={() =>
+                        quickStatusMutation.mutate({
+                          id: o._id,
+                          status: 'RELEASED_TO_PRODUCTION',
+                          orderNumber: o.orderNumber,
+                          confirmAndRelease: true,
+                        })
+                      }
+                      className="min-h-[38px] px-3 rounded-lg bg-[#287A38] hover:bg-[#185A2A] text-white text-xs font-bold inline-flex items-center gap-1 disabled:opacity-50"
+                    >
+                      <Factory className="w-3.5 h-3.5" /> Confirm &amp; Send to Plant
+                    </button>
                   )}
 
                   {o.status === 'CONFIRMED' && (

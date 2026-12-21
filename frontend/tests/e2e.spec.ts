@@ -53,8 +53,9 @@ test.describe('Amba Plastolite End-to-End Critical Workflows', () => {
     );
     expect(configOverflow).toBe(false);
 
-    // Select 500 ml and go directly to Order Basket via 1-tap "Add & Order"
+    // Select 500 ml + tap Dark Blue cap colour and go directly to Order Basket via 1-tap "Add & Order"
     await page.getByRole('button', { name: /500 ml/i }).click();
+    await page.getByRole('button', { name: /Dark Blue/i }).first().click();
     await page.getByRole('button', { name: /Add & Order/i }).click();
 
     await expect(page).toHaveURL(/\/order/);
@@ -67,7 +68,8 @@ test.describe('Amba Plastolite End-to-End Critical Workflows', () => {
 
     // Repeat Last Order from Catalogue
     await page.getByRole('link', { name: /Back to Product Catalogue/i }).click();
-    await page.getByRole('button', { name: /Repeat Last/i }).click();
+    await page.getByRole('button', { name: /Repeat last/i }).click();
+    await page.getByRole('button', { name: /Replace basket/i }).click();
     await expect(page).toHaveURL(/\/order/);
     await expect(page.getByText('Flair Regular')).toBeVisible();
   });
@@ -82,10 +84,9 @@ test.describe('Amba Plastolite End-to-End Critical Workflows', () => {
     await page.getByRole('link', { name: /Orders Queue/i }).click();
     await expect(page).toHaveURL(/\/admin\/orders/);
 
-    // Open first order
+    // Open first order -> 1-step Confirm & Send to Plant
     await page.getByRole('link', { name: /View \/ Edit/i }).first().click();
-    await page.getByRole('button', { name: /Confirm Order/i }).click();
-    await page.getByRole('button', { name: /Release to Production/i }).click();
+    await page.getByRole('button', { name: /Confirm & Send to Plant/i }).click();
     await expect(page.getByText('Released to Production').first()).toBeVisible();
 
     // Also verify Admin Direct Telephone Order creation -> immediate release

@@ -17,6 +17,7 @@ const lineInputSchema = zod_1.z.object({
     capTypeId: zod_1.z.string().optional(),
     capColourId: zod_1.z.string().optional(),
     secondaryCapColourId: zod_1.z.string().optional(),
+    capSplit: zod_1.z.array(zod_1.z.object({ capColourId: zod_1.z.string(), quantity: zod_1.z.number().int().positive() })).optional(),
     selectedAccessories: zod_1.z.array(zod_1.z.object({ code: zod_1.z.string(), quantity: zod_1.z.number().int().positive().optional() })).optional(),
     quantityMode: zod_1.z.enum(['PIECES', 'PACKS']).default('PIECES'),
     quantityValue: zod_1.z.number().positive(),

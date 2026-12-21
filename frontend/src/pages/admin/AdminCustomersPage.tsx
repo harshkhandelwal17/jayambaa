@@ -20,6 +20,8 @@ interface CustomerRow {
   blockedProductIds?: string[];
   status: 'ACTIVE' | 'DISABLED';
   pricingMode: string;
+  khataDuePaise?: number;
+  totalPaidPaise?: number;
 }
 
 export const AdminCustomersPage: React.FC = () => {
@@ -222,13 +224,24 @@ export const AdminCustomersPage: React.FC = () => {
                     {c.contactName} · {c.mobile} · Pricing: <strong>{c.pricingMode}</strong>
                   </p>
                 </div>
-                <span
-                  className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                    c.status === 'ACTIVE' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-700'
-                  }`}
-                >
-                  {c.status}
-                </span>
+                <div className="flex flex-col items-end gap-1">
+                  <span
+                    className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                      c.status === 'ACTIVE' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-700'
+                    }`}
+                  >
+                    {c.status}
+                  </span>
+                  {(c.khataDuePaise || 0) > 0 ? (
+                    <span className="px-2.5 py-0.5 rounded-full bg-orange-100 text-[#9A3412] text-[11px] font-extrabold tabular-nums">
+                      Khata Due: {formatINR(c.khataDuePaise)}
+                    </span>
+                  ) : (
+                    <span className="px-2 py-0.5 rounded-full bg-[#EDF5EF] text-[#185A2A] text-[10px] font-bold">
+                      Khata Clear
+                    </span>
+                  )}
+                </div>
               </div>
               <p className="text-xs text-gray-500">
                 {c.deliveryAddress}, {c.city}, {c.state} {c.gstNumber ? `· GST: ${c.gstNumber}` : ''}

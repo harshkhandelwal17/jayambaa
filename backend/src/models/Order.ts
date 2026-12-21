@@ -33,6 +33,11 @@ export interface IOrder extends Document {
   totalQuantityPieces: number;
   pricingModeSnapshot: 'HIDDEN' | 'CATALOGUE' | 'CUSTOMER_SPECIFIC' | 'ESTIMATED';
   totalAmountPaise: number;
+  paymentStatus: 'UNPAID' | 'PARTIAL' | 'PAID';
+  paidAmountPaise: number;
+  paymentMode: 'CASH' | 'UPI' | 'BANK_TRANSFER' | 'CHEQUE' | 'CREDIT';
+  paymentNote: string;
+  paymentUpdatedAt?: Date;
   customerNote: string;
   internalNotes: string;
   productionInstructions: string;
@@ -92,6 +97,11 @@ const orderSchema = new Schema<IOrder>(
       default: 'HIDDEN',
     },
     totalAmountPaise: { type: Number, default: 0 },
+    paymentStatus: { type: String, enum: ['UNPAID', 'PARTIAL', 'PAID'], default: 'UNPAID', index: true },
+    paidAmountPaise: { type: Number, default: 0 },
+    paymentMode: { type: String, enum: ['CASH', 'UPI', 'BANK_TRANSFER', 'CHEQUE', 'CREDIT'], default: 'CREDIT' },
+    paymentNote: { type: String, default: '' },
+    paymentUpdatedAt: { type: Date },
     customerNote: { type: String, default: '' },
     internalNotes: { type: String, default: '' },
     productionInstructions: { type: String, default: '' },

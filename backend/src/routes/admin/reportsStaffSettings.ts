@@ -134,6 +134,7 @@ router.get('/reports', async (req, res, next) => {
             totalOrders: { $sum: 1 },
             totalPieces: { $sum: '$totalQuantityPieces' },
             totalAmountPaise: { $sum: '$totalAmountPaise' },
+            totalPaidPaise: { $sum: { $ifNull: ['$paidAmountPaise', 0] } },
             confirmedAmountPaise: {
               $sum: {
                 $cond: [
@@ -294,6 +295,7 @@ router.get('/reports', async (req, res, next) => {
       totalOrders: 0,
       totalPieces: 0,
       totalAmountPaise: 0,
+      totalPaidPaise: 0,
       confirmedAmountPaise: 0,
       completedAmountPaise: 0,
       pendingAmountPaise: 0,
@@ -304,6 +306,7 @@ router.get('/reports', async (req, res, next) => {
       reports: {
         financialSummary: {
           ...fin,
+          totalKhataDuePaise: Math.max(0, (fin.totalAmountPaise || 0) - (fin.totalPaidPaise || 0)),
           avgOrderValuePaise: fin.totalOrders > 0 ? Math.round(fin.totalAmountPaise / fin.totalOrders) : 0,
         },
         dailyOrders,
@@ -337,13 +340,14 @@ router.get('/reports/export.xlsx', async (req, res, next) => {
 
     let totalPieces = 0;
     let totalAmountPaise = 0;
+    let totalPaidPaise = 0;
     let confirmedAmountPaise = 0;
     let completedAmountPaise = 0;
     let pendingAmountPaise = 0;
 
     const customerMap = new Map<
       string,
-      { customerCode: string; companyName: string; contactName: string; mobile: string; city: string; orders: number; pieces: number; amountPaise: number }
+      { customerCode: string; companyName: string; contactName: string; mobile: string; city: string; orders: number; pieces: number; amountPaise: number; paidPaise: number }
     >();
     const productMap = new Map<string, { productName: string; modelCode: string; pieces: number; amountPaise: number }>();
     const capMap = new Map<string, number>();
@@ -355,6 +359,8 @@ router.get('/reports/export.xlsx', async (req, res, next) => {
     for (const o of orders) {
       totalPieces += o.totalQuantityPieces || 0;
       totalAmountPaise += o.totalAmountPaise || 0;
+      const oPaid = o.paidAmountPaise || 0;
+      totalPaidPaise += oPaid;
       if (['CONFIRMED', 'RELEASED_TO_PRODUCTION', 'IN_PRODUCTION', 'READY', 'COMPLETED'].includes(o.status)) {
         confirmedAmountPaise += o.totalAmountPaise || 0;
       }
@@ -371,10 +377,12 @@ router.get('/reports/export.xlsx', async (req, res, next) => {
         orders: 0,
         pieces: 0,
         amountPaise: 0,
+        paidPaise: 0,
       };
       existingCust.orders += 1;
       existingCust.pieces += o.totalQuantityPieces || 0;
       existingCust.amountPaise += o.totalAmountPaise || 0;
+      existingCust.paidPaise += oPaid;
       customerMap.set(cCode, existingCust);
 
       const dateStr = new Date(o.createdAt).toLocaleDateString('en-IN');
@@ -395,6 +403,10 @@ router.get('/reports/export.xlsx', async (req, res, next) => {
         'Total Lines': o.totalLines,
         'Total Pieces': o.totalQuantityPieces,
         'Deal Amount (INR)': toINR(o.totalAmountPaise),
+        'Paid Amount (INR)': toINR(oPaid),
+        'Khata Due (INR)': toINR(Math.max(0, (o.totalAmountPaise || 0) - oPaid)),
+        'Payment Status': o.paymentStatus || 'UNPAID',
+        'Payment Mode': o.paymentMode || 'CREDIT',
         'Pricing Mode': o.pricingModeSnapshot,
         'Customer Note': o.customerNote || '',
         'Production Instructions': o.productionInstructions || '',
@@ -413,8 +425,14 @@ router.get('/reports/export.xlsx', async (req, res, next) => {
         productMap.set(pKey, existingProd);
 
         if (item.capRequired) {
-          const capKey = item.capColourName || 'Standard';
-          capMap.set(capKey, (capMap.get(capKey) || 0) + (item.quantityPieces || 0));
+          if (Array.isArray(item.capSplit) && item.capSplit.length > 0) {
+            for (const s of item.capSplit) {
+              capMap.set(s.capColourName, (capMap.get(s.capColourName) || 0) + (s.quantity || 0));
+            }
+          } else {
+            const capKey = item.capColourName || 'Standard';
+            capMap.set(capKey, (capMap.get(capKey) || 0) + (item.quantityPieces || 0));
+          }
         }
 
         for (const acc of item.accessories || []) {
@@ -450,6 +468,8 @@ router.get('/reports/export.xlsx', async (req, res, next) => {
       { Metric: 'Total Orders', Value: orders.length },
       { Metric: 'Total Pieces Ordered', Value: totalPieces },
       { Metric: 'Total Deal Value (INR)', Value: toINR(totalAmountPaise) },
+      { Metric: 'Total Collected (INR)', Value: toINR(totalPaidPaise) },
+      { Metric: 'Total Khata Due (INR)', Value: toINR(Math.max(0, totalAmountPaise - totalPaidPaise)) },
       { Metric: 'Confirmed & Active Value (INR)', Value: toINR(confirmedAmountPaise) },
       { Metric: 'Completed Value (INR)', Value: toINR(completedAmountPaise) },
       { Metric: 'Pending Review Value (INR)', Value: toINR(pendingAmountPaise) },
@@ -470,6 +490,8 @@ router.get('/reports/export.xlsx', async (req, res, next) => {
         'Total Orders': c.orders,
         'Total Pieces': c.pieces,
         'Total Deal Value (INR)': toINR(c.amountPaise),
+        'Paid (INR)': toINR(c.paidPaise),
+        'Khata Due (INR)': toINR(Math.max(0, c.amountPaise - c.paidPaise)),
       }));
 
     const productRows = Array.from(productMap.values())

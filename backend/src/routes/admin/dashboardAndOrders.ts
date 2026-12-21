@@ -175,6 +175,7 @@ const adminOrderLineSchema = z.object({
   capTypeId: z.string().optional(),
   capColourId: z.string().optional(),
   secondaryCapColourId: z.string().optional(),
+  capSplit: z.array(z.object({ capColourId: z.string(), quantity: z.number().int().positive() })).optional(),
   selectedAccessories: z.array(z.object({ code: z.string(), quantity: z.number().int().positive().optional() })).optional(),
   quantityMode: z.enum(['PIECES', 'PACKS']).default('PIECES'),
   quantityValue: z.number().positive(),
@@ -315,6 +316,7 @@ router.post('/orders', requirePermission('orders:write'), validateBody(createAdm
           capTypeName: item.capTypeName,
           capColourName: item.capColourName,
           secondaryCapColourName: item.secondaryCapColourName,
+          capSplit: item.capSplit || [],
           includedComponents: item.includedComponents,
           accessories: item.accessories.map((a: { code: string; label: string; quantity: number }) => ({ code: a.code, label: a.label, quantity: a.quantity })),
           packingInfo: `${item.packCount} packs x ${item.piecesPerPack} pcs`,
@@ -420,6 +422,13 @@ router.put('/orders/:id', requirePermission('orders:write'), validateBody(editOr
     order.totalLines = builtItems.length;
     order.totalQuantityPieces = nextQty;
     order.totalAmountPaise = totalAmountPaise;
+    const currentPaid = order.paidAmountPaise || 0;
+    order.paymentStatus =
+      totalAmountPaise > 0 && currentPaid >= totalAmountPaise
+        ? 'PAID'
+        : currentPaid > 0
+        ? 'PARTIAL'
+        : 'UNPAID';
     if (req.body.customerNote !== undefined) order.customerNote = req.body.customerNote;
     if (req.body.internalNotes !== undefined) order.internalNotes = req.body.internalNotes;
     if (req.body.productionInstructions !== undefined) order.productionInstructions = req.body.productionInstructions;
@@ -480,6 +489,7 @@ router.put('/orders/:id', requirePermission('orders:write'), validateBody(editOr
           capTypeName: item.capTypeName,
           capColourName: item.capColourName,
           secondaryCapColourName: item.secondaryCapColourName,
+          capSplit: item.capSplit || [],
           includedComponents: item.includedComponents,
           accessories: item.accessories.map((a: { code: string; label: string; quantity: number }) => ({ code: a.code, label: a.label, quantity: a.quantity })),
           packingInfo: `${item.packCount} packs x ${item.piecesPerPack} pcs`,
@@ -600,6 +610,7 @@ router.post('/orders/:id/status', requirePermission('orders:write'), validateBod
             capTypeName: item.capTypeName,
             capColourName: item.capColourName,
             secondaryCapColourName: item.secondaryCapColourName,
+            capSplit: item.capSplit || [],
             includedComponents: item.includedComponents,
             accessories: item.accessories.map((a: { code: string; label: string; quantity: number }) => ({ code: a.code, label: a.label, quantity: a.quantity })),
             packingInfo: `${item.packCount} packs x ${item.piecesPerPack} pcs`,
@@ -642,6 +653,63 @@ router.post('/orders/:id/status', requirePermission('orders:write'), validateBod
       entityType: 'Order',
       entityId: order._id.toString(),
       metadata: { orderNumber: order.orderNumber, reason: req.body.reason },
+      ipAddress: req.ip,
+    });
+
+    res.json({ success: true, order });
+  } catch (err) {
+    next(err);
+  }
+});
+
+const paymentUpdateSchema = z.object({
+  paymentStatus: z.enum(['UNPAID', 'PARTIAL', 'PAID']),
+  paidAmountPaise: z.number().int().nonnegative().optional(),
+  paymentMode: z.enum(['CASH', 'UPI', 'BANK_TRANSFER', 'CHEQUE', 'CREDIT']).optional(),
+  paymentNote: z.string().max(400).optional(),
+});
+
+router.patch('/orders/:id/payment', requirePermission('orders:write'), validateBody(paymentUpdateSchema), async (req, res, next) => {
+  try {
+    const order = await Order.findById(req.params.id);
+    if (!order) throw new AppError('Order not found', 404, 'ORDER_NOT_FOUND');
+
+    const total = order.totalAmountPaise || 0;
+    let paid = 0;
+    let nextStatus = req.body.paymentStatus as 'UNPAID' | 'PARTIAL' | 'PAID';
+
+    if (nextStatus === 'PAID') {
+      paid = total;
+    } else if (nextStatus === 'UNPAID') {
+      paid = 0;
+    } else {
+      paid = Math.min(total, Math.max(0, req.body.paidAmountPaise ?? order.paidAmountPaise ?? 0));
+      if (total > 0 && paid >= total) nextStatus = 'PAID';
+      else if (paid === 0) nextStatus = 'UNPAID';
+    }
+
+    order.paymentStatus = nextStatus;
+    order.paidAmountPaise = paid;
+    if (req.body.paymentMode) {
+      order.paymentMode = req.body.paymentMode;
+    } else if (nextStatus === 'UNPAID') {
+      order.paymentMode = 'CREDIT';
+    }
+    if (req.body.paymentNote !== undefined) order.paymentNote = req.body.paymentNote;
+    order.paymentUpdatedAt = new Date();
+    await order.save();
+
+    await recordAuditLog({
+      actor: req.auth!.user,
+      action: 'ORDER_PAYMENT_UPDATED',
+      entityType: 'Order',
+      entityId: order._id.toString(),
+      metadata: {
+        orderNumber: order.orderNumber,
+        paymentStatus: order.paymentStatus,
+        paidAmountPaise: order.paidAmountPaise,
+        paymentMode: order.paymentMode,
+      },
       ipAddress: req.ip,
     });
 

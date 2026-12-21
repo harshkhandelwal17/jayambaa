@@ -59,6 +59,14 @@ exports.orderLineSnapshotSchema = new mongoose_1.Schema({
     secondaryCapColourId: { type: mongoose_1.Schema.Types.ObjectId, ref: 'CapColour' },
     secondaryCapColourName: { type: String, default: '' },
     secondaryCapColourHex: { type: String, default: '' },
+    capSplit: [
+        {
+            capColourId: { type: mongoose_1.Schema.Types.ObjectId, ref: 'CapColour' },
+            capColourName: { type: String, required: true },
+            capColourHex: { type: String, default: '' },
+            quantity: { type: Number, required: true, min: 1 },
+        },
+    ],
     includedComponents: { type: [String], default: [] },
     accessories: [
         {
