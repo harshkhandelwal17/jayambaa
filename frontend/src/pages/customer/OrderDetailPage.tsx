@@ -53,6 +53,7 @@ export const OrderDetailPage: React.FC = () => {
             secondaryCapColourName?: string;
             accessories: Array<{ label: string; quantity: number }>;
             quantityPieces: number;
+            unitPricePaise?: number;
             packCount: number;
             piecesPerPack: number;
             lineTotalPaise: number;
