@@ -185,6 +185,7 @@ router.get('/reports', async (req, res, next) => {
                 {
                     $group: {
                         _id: '$customerSnapshot.customerCode',
+                        customerId: { $first: '$customerId' },
                         companyName: { $first: '$customerSnapshot.companyName' },
                         contactName: { $first: '$customerSnapshot.contactName' },
                         mobile: { $first: '$customerSnapshot.mobile' },
@@ -192,9 +193,15 @@ router.get('/reports', async (req, res, next) => {
                         orders: { $sum: 1 },
                         pieces: { $sum: '$totalQuantityPieces' },
                         amountPaise: { $sum: '$totalAmountPaise' },
+                        paidPaise: { $sum: { $ifNull: ['$paidAmountPaise', 0] } },
                     },
                 },
-                { $sort: { amountPaise: -1, pieces: -1 } },
+                {
+                    $addFields: {
+                        duePaise: { $max: [0, { $subtract: ['$amountPaise', '$paidPaise'] }] },
+                    },
+                },
+                { $sort: { duePaise: -1, amountPaise: -1, pieces: -1 } },
             ]),
             Order_1.Order.aggregate([
                 { $match: match },
@@ -275,7 +282,7 @@ router.get('/reports', async (req, res, next) => {
                 { $limit: 15 },
             ]),
             Order_1.Order.find(match)
-                .select('orderNumber customerSnapshot status priority source totalLines totalQuantityPieces totalAmountPaise pricingModeSnapshot createdAt items.productName items.capacityLabel items.quantityPieces items.lineTotalPaise')
+                .select('orderNumber customerSnapshot status priority source totalLines totalQuantityPieces totalAmountPaise paidAmountPaise paymentStatus paymentMode pricingModeSnapshot createdAt items.productName items.capacityLabel items.quantityPieces items.lineTotalPaise')
                 .sort({ createdAt: -1 })
                 .limit(100)
                 .lean(),

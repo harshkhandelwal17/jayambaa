@@ -28,6 +28,7 @@ export const AdminCustomersPage: React.FC = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [search, setSearch] = React.useState('');
+  const [khataOnly, setKhataOnly] = React.useState(false);
   const [modalOpen, setModalOpen] = React.useState(false);
   const [editingCustomer, setEditingCustomer] = React.useState<CustomerRow | null>(null);
   const [resetId, setResetId] = React.useState<string | null>(null);
@@ -175,7 +176,12 @@ export const AdminCustomersPage: React.FC = () => {
     setModalOpen(true);
   };
 
-  const customers = data?.customers || [];
+  const allCustomers = data?.customers || [];
+  const dueCustomers = allCustomers.filter((c) => (c.khataDuePaise || 0) > 0);
+  const totalKhataDue = dueCustomers.reduce((s, c) => s + (c.khataDuePaise || 0), 0);
+  const customers = khataOnly
+    ? [...dueCustomers].sort((a, b) => (b.khataDuePaise || 0) - (a.khataDuePaise || 0))
+    : allCustomers;
   const selectedPricingProd = prodData?.products.find((p) => p._id === pricingProductId);
 
   return (
@@ -191,8 +197,8 @@ export const AdminCustomersPage: React.FC = () => {
         </button>
       </div>
 
-      <div className="bg-white border border-[#E4E7EC] rounded-2xl p-3">
-        <div className="relative">
+      <div className="bg-white border border-[#E4E7EC] rounded-2xl p-3 flex flex-col sm:flex-row gap-2.5 sm:items-center">
+        <div className="relative flex-1">
           <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="search"
@@ -201,6 +207,28 @@ export const AdminCustomersPage: React.FC = () => {
             placeholder="Search company, contact, mobile, customer ID..."
             className="w-full min-h-[44px] pl-9 pr-3 rounded-xl border border-[#E4E7EC] text-sm"
           />
+        </div>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setKhataOnly(false)}
+            className={`min-h-[40px] px-3.5 rounded-xl border text-xs font-bold ${
+              !khataOnly ? 'bg-[#287A38] text-white border-[#287A38]' : 'bg-[#F7F8FA] text-[#17212B] border-[#E4E7EC]'
+            }`}
+          >
+            All ({allCustomers.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setKhataOnly(true)}
+            className={`min-h-[40px] px-3.5 rounded-xl border text-xs font-bold tabular-nums ${
+              khataOnly
+                ? 'bg-[#C45E08] text-white border-[#C45E08]'
+                : 'bg-orange-50 text-[#9A3412] border-orange-200'
+            }`}
+          >
+            Khata Due ({dueCustomers.length}) · {formatINR(totalKhataDue)}
+          </button>
         </div>
       </div>
 

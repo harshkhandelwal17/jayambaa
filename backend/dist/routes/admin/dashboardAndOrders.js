@@ -64,13 +64,22 @@ router.get('/dashboard', async (_req, res, next) => {
 });
 router.get('/orders', async (req, res, next) => {
     try {
-        const { status, search, customerId, dateFrom, dateTo, sort } = req.query;
+        const { status, search, customerId, dateFrom, dateTo, sort, paymentStatus } = req.query;
         const filter = {};
         if (status === 'ACTIVE') {
             filter.status = { $nin: ['COMPLETED', 'CANCELLED'] };
         }
         else if (status && status !== 'ALL') {
             filter.status = status;
+        }
+        if (paymentStatus === 'DUE') {
+            filter.paymentStatus = { $in: ['UNPAID', 'PARTIAL'] };
+            if (!status || status === 'ALL') {
+                filter.status = { $ne: 'CANCELLED' };
+            }
+        }
+        else if (paymentStatus && ['UNPAID', 'PARTIAL', 'PAID'].includes(paymentStatus)) {
+            filter.paymentStatus = paymentStatus;
         }
         if (customerId) {
             filter.customerId = customerId;

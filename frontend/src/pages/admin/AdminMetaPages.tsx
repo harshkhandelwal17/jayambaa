@@ -294,6 +294,7 @@ export const AdminReportsPage: React.FC = () => {
   const [source, setSource] = React.useState('');
   const [priority, setPriority] = React.useState('');
   const [search, setSearch] = React.useState('');
+  const [reportTab, setReportTab] = React.useState<'khata' | 'orders' | 'production' | 'trends'>('khata');
   const [downloadingExcel, setDownloadingExcel] = React.useState(false);
 
   const { data: custData } = useQuery({
@@ -376,6 +377,7 @@ export const AdminReportsPage: React.FC = () => {
           dailyOrders: Array<{ _id: string; orders: number; pieces: number; amountPaise: number }>;
           customerWise: Array<{
             _id: string;
+            customerId?: string;
             companyName: string;
             contactName?: string;
             mobile?: string;
@@ -383,6 +385,8 @@ export const AdminReportsPage: React.FC = () => {
             orders: number;
             pieces: number;
             amountPaise: number;
+            paidPaise?: number;
+            duePaise?: number;
           }>;
           productWise: Array<{ _id: string; modelCode: string; pieces: number; amountPaise: number }>;
           capacityWise: Array<{ _id: string; pieces: number; amountPaise: number }>;
@@ -408,6 +412,8 @@ export const AdminReportsPage: React.FC = () => {
             totalLines: number;
             totalQuantityPieces: number;
             totalAmountPaise: number;
+            paidAmountPaise?: number;
+            paymentStatus?: 'UNPAID' | 'PARTIAL' | 'PAID';
             customerSnapshot: {
               customerCode: string;
               companyName: string;
@@ -609,14 +615,14 @@ export const AdminReportsPage: React.FC = () => {
       </div>
 
       {isLoading || !r ? (
-        <div className="p-6 text-sm text-gray-500">Generating financial & operational reports...</div>
+        <div className="p-6 text-sm text-gray-500">Generating financial &amp; operational reports...</div>
       ) : (
         <>
-          {/* Financial Summary KPI Cards */}
-          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+          {/* Clean 4-Card Financial & Khata Summary */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="bg-white border border-[#E4E7EC] rounded-2xl p-4">
-              <p className="text-xs font-semibold text-gray-500">Total Deal Value</p>
-              <p className="text-2xl font-extrabold text-[#185A2A] tabular-nums mt-1">
+              <p className="text-xs font-semibold text-gray-500">Total Business</p>
+              <p className="text-2xl font-extrabold text-[#17212B] tabular-nums mt-1">
                 {formatINR(fin?.totalAmountPaise || 0)}
               </p>
               <p className="text-[11px] text-gray-500 mt-0.5 tabular-nums">
@@ -624,230 +630,347 @@ export const AdminReportsPage: React.FC = () => {
               </p>
             </div>
             <div className="bg-white border border-[#E4E7EC] rounded-2xl p-4">
-              <p className="text-xs font-semibold text-gray-500">Confirmed & In-Plant</p>
-              <p className="text-2xl font-extrabold text-[#17212B] tabular-nums mt-1">
-                {formatINR(fin?.confirmedAmountPaise || 0)}
-              </p>
-              <p className="text-[11px] text-gray-500 mt-0.5">Approved business value</p>
-            </div>
-            <div className="bg-white border border-[#E4E7EC] rounded-2xl p-4">
-              <p className="text-xs font-semibold text-gray-500">Collected / Khata Due</p>
-              <p className="text-lg font-extrabold text-[#185A2A] tabular-nums mt-1">
+              <p className="text-xs font-semibold text-gray-500">Collected (Received)</p>
+              <p className="text-2xl font-extrabold text-[#185A2A] tabular-nums mt-1">
                 {formatINR(fin?.totalPaidPaise || 0)}
               </p>
-              <p className="text-xs font-bold text-[#C45E08] mt-0.5 tabular-nums">
-                Due: {formatINR(fin?.totalKhataDuePaise || 0)}
-              </p>
+              <p className="text-[11px] text-gray-500 mt-0.5">Payment received</p>
             </div>
-            <div className="bg-white border border-[#E4E7EC] rounded-2xl p-4">
-              <p className="text-xs font-semibold text-gray-500">Completed Value</p>
-              <p className="text-2xl font-extrabold text-emerald-700 tabular-nums mt-1">
-                {formatINR(fin?.completedAmountPaise || 0)}
-              </p>
-              <p className="text-[11px] text-gray-500 mt-0.5">Dispatched / completed</p>
-            </div>
-            <div className="bg-white border border-[#E4E7EC] rounded-2xl p-4">
-              <p className="text-xs font-semibold text-gray-500">Pending Review</p>
+            <div className="bg-white border border-orange-200 bg-orange-50/40 rounded-2xl p-4">
+              <p className="text-xs font-bold text-[#9A3412]">Khata Due (Baaki)</p>
               <p className="text-2xl font-extrabold text-[#C45E08] tabular-nums mt-1">
-                {formatINR(fin?.pendingAmountPaise || 0)}
+                {formatINR(fin?.totalKhataDuePaise || 0)}
               </p>
-              <p className="text-[11px] text-gray-500 mt-0.5">Awaiting confirmation</p>
+              <p className="text-[11px] text-[#9A3412] mt-0.5 tabular-nums">
+                {r.customerWise.filter((c) => (c.duePaise || 0) > 0).length} parties pending
+              </p>
             </div>
-            <div className="bg-white border border-[#E4E7EC] rounded-2xl p-4 col-span-2 lg:col-span-1">
+            <div className="bg-white border border-[#E4E7EC] rounded-2xl p-4">
               <p className="text-xs font-semibold text-gray-500">Avg. Order Deal</p>
               <p className="text-2xl font-extrabold text-[#17212B] tabular-nums mt-1">
                 {formatINR(fin?.avgOrderValuePaise || 0)}
               </p>
-              <p className="text-[11px] text-gray-500 mt-0.5">Per order average</p>
+              <p className="text-[11px] text-gray-500 mt-0.5 tabular-nums">
+                Completed: {formatINR(fin?.completedAmountPaise || 0)}
+              </p>
             </div>
           </div>
 
-          {/* Customer-wise Deals & Order Ledger */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <div className="bg-white border border-[#E4E7EC] rounded-2xl p-4 space-y-2.5">
-              <h2 className="text-sm font-bold text-[#17212B]">Customer-wise Financial Summary</h2>
-              <div className="overflow-x-auto">
-                <table className="w-full text-xs">
-                  <thead>
-                    <tr className="border-b border-[#E4E7EC] text-left text-gray-500">
-                      <th className="py-2 pr-2">Customer</th>
-                      <th className="py-2 px-2 text-right">Orders</th>
-                      <th className="py-2 px-2 text-right">Pieces</th>
-                      <th className="py-2 pl-2 text-right">Deal Value</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-100">
-                    {r.customerWise.slice(0, 12).map((c) => (
-                      <tr key={c._id}>
-                        <td className="py-2 pr-2">
-                          <p className="font-bold text-[#17212B] truncate max-w-[190px]">{c.companyName}</p>
-                          <p className="text-[10px] text-gray-500">{c._id}{c.city ? ` · ${c.city}` : ''}</p>
-                        </td>
-                        <td className="py-2 px-2 text-right font-semibold tabular-nums">{c.orders}</td>
-                        <td className="py-2 px-2 text-right font-semibold tabular-nums">{c.pieces.toLocaleString('en-IN')}</td>
-                        <td className="py-2 pl-2 text-right font-extrabold text-[#185A2A] tabular-nums">
-                          {formatINR(c.amountPaise || 0)}
-                        </td>
+          {/* 4 Logical Report Section Tabs */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+            {[
+              { key: 'khata', label: `Khata & Parties (${r.customerWise.filter((c) => (c.duePaise || 0) > 0).length} Due)` },
+              { key: 'orders', label: `Orders & Deals (${r.orderLedger.length})` },
+              { key: 'production', label: 'Production & Material' },
+              { key: 'trends', label: 'Daily & Channels' },
+            ].map((tb) => (
+              <button
+                key={tb.key}
+                type="button"
+                onClick={() => setReportTab(tb.key as typeof reportTab)}
+                className={`min-h-[40px] px-4 rounded-full text-xs sm:text-sm font-bold shrink-0 border transition-colors ${
+                  reportTab === tb.key
+                    ? 'bg-[#287A38] text-white border-[#287A38]'
+                    : 'bg-white text-[#17212B] border-[#E4E7EC] hover:border-[#287A38]'
+                }`}
+              >
+                {tb.label}
+              </button>
+            ))}
+          </div>
+
+          {reportTab === 'khata' && (
+            <div className="space-y-4">
+              {/* Pending Khata Parties List */}
+              <div className="bg-white border border-orange-200 rounded-2xl p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-base font-bold text-[#17212B]">Baaki Khata Parties (Pending Payments)</h2>
+                    <p className="text-xs text-gray-500">Customers with unpaid or partial balance, highest due first</p>
+                  </div>
+                  <Link
+                    to="/admin/orders?payment=DUE"
+                    className="min-h-[36px] px-3 rounded-lg bg-orange-50 border border-orange-200 text-xs font-bold text-[#9A3412] inline-flex items-center"
+                  >
+                    Open Unpaid Orders →
+                  </Link>
+                </div>
+
+                {r.customerWise.filter((c) => (c.duePaise || 0) > 0).length === 0 ? (
+                  <p className="text-sm text-[#185A2A] font-semibold py-2">All customer payments are clear in this period!</p>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs sm:text-sm">
+                      <thead>
+                        <tr className="border-b border-[#E4E7EC] text-left text-gray-500">
+                          <th className="py-2 pr-2">Party / Mobile</th>
+                          <th className="py-2 px-2 text-right">Orders</th>
+                          <th className="py-2 px-2 text-right">Total Billed</th>
+                          <th className="py-2 px-2 text-right">Paid</th>
+                          <th className="py-2 px-2 text-right">Baaki Due</th>
+                          <th className="py-2 pl-2 text-right">Action</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-100">
+                        {r.customerWise
+                          .filter((c) => (c.duePaise || 0) > 0)
+                          .map((c) => (
+                            <tr key={c._id}>
+                              <td className="py-2.5 pr-2">
+                                <p className="font-bold text-[#17212B]">{c.companyName}</p>
+                                <p className="text-[11px] text-gray-500">
+                                  {c._id} · {c.mobile || ''} {c.city ? `· ${c.city}` : ''}
+                                </p>
+                              </td>
+                              <td className="py-2.5 px-2 text-right font-semibold tabular-nums">{c.orders}</td>
+                              <td className="py-2.5 px-2 text-right font-semibold tabular-nums">
+                                {formatINR(c.amountPaise || 0)}
+                              </td>
+                              <td className="py-2.5 px-2 text-right font-semibold text-[#185A2A] tabular-nums">
+                                {formatINR(c.paidPaise || 0)}
+                              </td>
+                              <td className="py-2.5 px-2 text-right font-extrabold text-[#C45E08] tabular-nums">
+                                {formatINR(c.duePaise || 0)}
+                              </td>
+                              <td className="py-2.5 pl-2 text-right whitespace-nowrap space-x-1.5">
+                                {c.mobile && (
+                                  <a
+                                    href={`tel:${c.mobile}`}
+                                    className="px-2.5 py-1 rounded-lg border border-[#E4E7EC] text-xs font-semibold inline-block"
+                                  >
+                                    Call
+                                  </a>
+                                )}
+                                <Link
+                                  to={`/admin/orders?search=${encodeURIComponent(c._id)}&payment=DUE`}
+                                  className="px-2.5 py-1 rounded-lg bg-[#EDF5EF] text-[#185A2A] text-xs font-bold inline-block"
+                                >
+                                  Orders
+                                </Link>
+                              </td>
+                            </tr>
+                          ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+
+              {/* All Customers Financial Summary */}
+              <div className="bg-white border border-[#E4E7EC] rounded-2xl p-4 space-y-2.5">
+                <h2 className="text-sm font-bold text-[#17212B]">All Customers Financial Summary</h2>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-[#E4E7EC] text-left text-gray-500">
+                        <th className="py-2 pr-2">Customer</th>
+                        <th className="py-2 px-2 text-right">Orders</th>
+                        <th className="py-2 px-2 text-right">Pieces</th>
+                        <th className="py-2 px-2 text-right">Billed</th>
+                        <th className="py-2 px-2 text-right">Paid</th>
+                        <th className="py-2 pl-2 text-right">Due</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                      {r.customerWise.map((c) => (
+                        <tr key={c._id}>
+                          <td className="py-2 pr-2">
+                            <p className="font-bold text-[#17212B] truncate max-w-[200px]">{c.companyName}</p>
+                            <p className="text-[10px] text-gray-500">{c._id}{c.city ? ` · ${c.city}` : ''}</p>
+                          </td>
+                          <td className="py-2 px-2 text-right font-semibold tabular-nums">{c.orders}</td>
+                          <td className="py-2 px-2 text-right font-semibold tabular-nums">{c.pieces.toLocaleString('en-IN')}</td>
+                          <td className="py-2 px-2 text-right font-bold tabular-nums">{formatINR(c.amountPaise || 0)}</td>
+                          <td className="py-2 px-2 text-right font-bold text-[#185A2A] tabular-nums">{formatINR(c.paidPaise || 0)}</td>
+                          <td className="py-2 pl-2 text-right font-extrabold text-[#C45E08] tabular-nums">{formatINR(c.duePaise || 0)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
+          )}
 
+          {reportTab === 'orders' && (
             <div className="bg-white border border-[#E4E7EC] rounded-2xl p-4 space-y-2.5">
-              <h2 className="text-sm font-bold text-[#17212B]">Orders & Price Deals ({r.orderLedger.length})</h2>
-              <div className="max-h-[340px] overflow-y-auto divide-y divide-gray-100 pr-1">
-                {r.orderLedger.map((o) => (
-                  <Link
-                    key={o._id}
-                    to={`/admin/orders/${o._id}`}
-                    className="py-2.5 flex items-center justify-between gap-2 hover:bg-[#F7F8FA] px-1.5 rounded-lg transition-colors"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-xs font-extrabold text-[#185A2A] tabular-nums">{o.orderNumber}</span>
-                        <StatusBadge status={o.status} />
+              <h2 className="text-sm font-bold text-[#17212B]">Order-wise Price Deals &amp; Payment Ledger ({r.orderLedger.length})</h2>
+              <div className="divide-y divide-gray-100">
+                {r.orderLedger.map((o) => {
+                  const due = Math.max(0, (o.totalAmountPaise || 0) - (o.paidAmountPaise || 0));
+                  return (
+                    <Link
+                      key={o._id}
+                      to={`/admin/orders/${o._id}`}
+                      className="py-3 flex flex-wrap items-center justify-between gap-2 hover:bg-[#F7F8FA] px-2 rounded-xl transition-colors"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-sm font-extrabold text-[#185A2A] tabular-nums">{o.orderNumber}</span>
+                          <StatusBadge status={o.status} />
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                              o.paymentStatus === 'PAID'
+                                ? 'bg-green-100 text-green-800'
+                                : o.paymentStatus === 'PARTIAL'
+                                ? 'bg-amber-100 text-amber-800'
+                                : 'bg-orange-100 text-[#9A3412]'
+                            }`}
+                          >
+                            {o.paymentStatus === 'PAID' ? 'Paid' : o.paymentStatus === 'PARTIAL' ? 'Partial' : 'Khata Due'}
+                          </span>
+                        </div>
+                        <p className="text-xs font-bold text-[#17212B] mt-0.5">{o.customerSnapshot.companyName}</p>
+                        <p className="text-[11px] text-gray-500">
+                          {new Date(o.createdAt).toLocaleDateString('en-IN')} · {o.totalLines} lines · {o.totalQuantityPieces.toLocaleString('en-IN')} pcs
+                        </p>
                       </div>
-                      <p className="text-xs font-semibold text-[#17212B] truncate">{o.customerSnapshot.companyName}</p>
-                      <p className="text-[11px] text-gray-500">
-                        {new Date(o.createdAt).toLocaleDateString('en-IN')} · {o.totalLines} lines · {o.totalQuantityPieces.toLocaleString('en-IN')} pcs
-                      </p>
+                      <div className="text-right shrink-0">
+                        <span className="block text-sm font-extrabold text-[#17212B] tabular-nums">
+                          {formatINR(o.totalAmountPaise || 0)}
+                        </span>
+                        {due > 0 && (
+                          <span className="block text-[11px] font-bold text-[#C45E08] tabular-nums">
+                            Due: {formatINR(due)}
+                          </span>
+                        )}
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {reportTab === 'production' && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="bg-white border border-[#E4E7EC] rounded-2xl p-4 space-y-2.5">
+                <h2 className="text-sm font-bold text-[#17212B]">Product-wise Demand &amp; Revenue</h2>
+                {r.productWise.slice(0, 12).map((p) => {
+                  const maxP = Math.max(1, ...r.productWise.slice(0, 12).map((x) => x.pieces));
+                  return (
+                    <div key={p._id} className="space-y-1 text-xs">
+                      <div className="flex justify-between gap-2">
+                        <span className="font-semibold text-gray-700 truncate">{p._id}</span>
+                        <strong className="shrink-0">
+                          {p.pieces.toLocaleString('en-IN')} pcs · {formatINR(p.amountPaise || 0)}
+                        </strong>
+                      </div>
+                      <div className="h-2 rounded-full bg-gray-100 overflow-hidden">
+                        <div className="h-full rounded-full bg-[#287A38]" style={{ width: `${Math.max(6, (p.pieces / maxP) * 100)}%` }} />
+                      </div>
                     </div>
-                    <div className="text-right shrink-0">
-                      <span className="text-sm font-extrabold text-[#17212B] tabular-nums">
-                        {formatINR(o.totalAmountPaise || 0)}
-                      </span>
+                  );
+                })}
+              </div>
+
+              <div className="bg-white border border-[#E4E7EC] rounded-2xl p-4 space-y-2.5">
+                <h2 className="text-sm font-bold text-[#17212B]">Capacity-wise Demand</h2>
+                {r.capacityWise.map((c) => {
+                  const maxP = Math.max(1, ...r.capacityWise.map((x) => x.pieces));
+                  return (
+                    <div key={c._id} className="space-y-1 text-xs">
+                      <div className="flex justify-between">
+                        <span className="font-semibold text-gray-700">{c._id}</span>
+                        <strong>
+                          {c.pieces.toLocaleString('en-IN')} pcs · {formatINR(c.amountPaise || 0)}
+                        </strong>
+                      </div>
+                      <div className="h-2 rounded-full bg-gray-100 overflow-hidden">
+                        <div className="h-full rounded-full bg-[#185A2A]" style={{ width: `${Math.max(6, (c.pieces / maxP) * 100)}%` }} />
+                      </div>
                     </div>
-                  </Link>
+                  );
+                })}
+              </div>
+
+              <div className="bg-white border border-[#E4E7EC] rounded-2xl p-4 space-y-2.5">
+                <h2 className="text-sm font-bold text-[#17212B]">Cap Colour Requirements</h2>
+                {r.capColourWise.map((c) => {
+                  const maxP = Math.max(1, ...r.capColourWise.map((x) => x.pieces));
+                  return (
+                    <div key={c._id} className="space-y-1 text-xs">
+                      <div className="flex justify-between">
+                        <span className="font-semibold text-gray-700">{c._id || 'Standard'}</span>
+                        <strong>{c.pieces.toLocaleString('en-IN')} pcs</strong>
+                      </div>
+                      <div className="h-2 rounded-full bg-gray-100 overflow-hidden">
+                        <div className="h-full rounded-full bg-[#F58220]" style={{ width: `${Math.max(6, (c.pieces / maxP) * 100)}%` }} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="bg-white border border-[#E4E7EC] rounded-2xl p-4 space-y-2.5">
+                <h2 className="text-sm font-bold text-[#17212B]">Accessory Requirements</h2>
+                {r.accessoryWise.map((a) => {
+                  const maxQ = Math.max(1, ...r.accessoryWise.map((x) => x.quantity));
+                  return (
+                    <div key={a._id} className="space-y-1 text-xs">
+                      <div className="flex justify-between">
+                        <span className="font-semibold text-gray-700">{a._id}</span>
+                        <strong>{a.quantity.toLocaleString('en-IN')} pcs</strong>
+                      </div>
+                      <div className="h-2 rounded-full bg-gray-100 overflow-hidden">
+                        <div className="h-full rounded-full bg-amber-500" style={{ width: `${Math.max(6, (a.quantity / maxQ) * 100)}%` }} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {reportTab === 'trends' && (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="bg-white border border-[#E4E7EC] rounded-2xl p-4 space-y-2.5">
+                <h2 className="text-sm font-bold text-[#17212B]">Daily Orders &amp; Deal Value</h2>
+                {r.dailyOrders.slice(0, 10).map((d) => {
+                  const maxP = Math.max(1, ...r.dailyOrders.slice(0, 10).map((x) => x.pieces));
+                  return (
+                    <div key={d._id} className="space-y-1 text-xs">
+                      <div className="flex justify-between">
+                        <span className="font-semibold text-gray-700">{d._id}</span>
+                        <strong>
+                          {d.orders} ord · {d.pieces.toLocaleString('en-IN')} pcs · {formatINR(d.amountPaise || 0)}
+                        </strong>
+                      </div>
+                      <div className="h-2 rounded-full bg-gray-100 overflow-hidden">
+                        <div className="h-full rounded-full bg-[#287A38]" style={{ width: `${Math.max(6, (d.pieces / maxP) * 100)}%` }} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="bg-white border border-[#E4E7EC] rounded-2xl p-4 space-y-2">
+                <h2 className="text-sm font-bold text-[#17212B]">Channel &amp; Stage Breakdown</h2>
+                {(r.sourceWise || []).map((s) => (
+                  <div key={s._id} className="flex justify-between text-xs py-1 border-b border-gray-100">
+                    <span className="font-semibold text-gray-700">{s._id.replace(/_/g, ' ')}</span>
+                    <strong>{s.orders} ord · {formatINR(s.amountPaise || 0)}</strong>
+                  </div>
+                ))}
+                {(r.statusWise || []).map((st) => (
+                  <div key={st._id} className="flex justify-between text-xs py-1 border-b border-gray-100">
+                    <span className="text-gray-600">{st._id.replace(/_/g, ' ')}</span>
+                    <strong>{st.orders} ord · {formatINR(st.amountPaise || 0)}</strong>
+                  </div>
+                ))}
+              </div>
+
+              <div className="bg-white border border-[#E4E7EC] rounded-2xl p-4 space-y-2">
+                <h2 className="text-sm font-bold text-[#17212B]">Frequent Configurations</h2>
+                {r.frequentConfigs.slice(0, 10).map((f, idx) => (
+                  <div key={idx} className="flex justify-between text-xs py-1 border-b border-gray-100 gap-2">
+                    <span className="truncate">{f._id.product} · {f._id.capacity} · {f._id.cap || 'No Cap'}</span>
+                    <strong className="shrink-0">{f.orders}×</strong>
+                  </div>
                 ))}
               </div>
             </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            <div className="bg-white border border-[#E4E7EC] rounded-2xl p-4 space-y-2.5">
-              <h2 className="text-sm font-bold text-[#17212B]">Daily Orders & Deal Value</h2>
-              {r.dailyOrders.slice(0, 8).map((d) => {
-                const maxP = Math.max(1, ...r.dailyOrders.slice(0, 8).map((x) => x.pieces));
-                return (
-                  <div key={d._id} className="space-y-1 text-xs">
-                    <div className="flex justify-between">
-                      <span className="font-semibold text-gray-700">{d._id}</span>
-                      <strong>
-                        {d.orders} ord · {d.pieces.toLocaleString('en-IN')} pcs · {formatINR(d.amountPaise || 0)}
-                      </strong>
-                    </div>
-                    <div className="h-2 rounded-full bg-gray-100 overflow-hidden">
-                      <div className="h-full rounded-full bg-[#287A38]" style={{ width: `${Math.max(6, (d.pieces / maxP) * 100)}%` }} />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="bg-white border border-[#E4E7EC] rounded-2xl p-4 space-y-2.5">
-              <h2 className="text-sm font-bold text-[#17212B]">Product-wise Demand & Revenue</h2>
-              {r.productWise.slice(0, 8).map((p) => {
-                const maxP = Math.max(1, ...r.productWise.slice(0, 8).map((x) => x.pieces));
-                return (
-                  <div key={p._id} className="space-y-1 text-xs">
-                    <div className="flex justify-between gap-2">
-                      <span className="font-semibold text-gray-700 truncate">{p._id}</span>
-                      <strong className="shrink-0">
-                        {p.pieces.toLocaleString('en-IN')} pcs · {formatINR(p.amountPaise || 0)}
-                      </strong>
-                    </div>
-                    <div className="h-2 rounded-full bg-gray-100 overflow-hidden">
-                      <div className="h-full rounded-full bg-[#287A38]" style={{ width: `${Math.max(6, (p.pieces / maxP) * 100)}%` }} />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="bg-white border border-[#E4E7EC] rounded-2xl p-4 space-y-2.5">
-              <h2 className="text-sm font-bold text-[#17212B]">Cap Colour Requirements</h2>
-              {r.capColourWise.map((c) => {
-                const maxP = Math.max(1, ...r.capColourWise.map((x) => x.pieces));
-                return (
-                  <div key={c._id} className="space-y-1 text-xs">
-                    <div className="flex justify-between">
-                      <span className="font-semibold text-gray-700">{c._id || 'Standard'}</span>
-                      <strong>{c.pieces.toLocaleString('en-IN')} pcs</strong>
-                    </div>
-                    <div className="h-2 rounded-full bg-gray-100 overflow-hidden">
-                      <div className="h-full rounded-full bg-[#F58220]" style={{ width: `${Math.max(6, (c.pieces / maxP) * 100)}%` }} />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="bg-white border border-[#E4E7EC] rounded-2xl p-4 space-y-2.5">
-              <h2 className="text-sm font-bold text-[#17212B]">Capacity-wise Demand</h2>
-              {r.capacityWise.map((c) => {
-                const maxP = Math.max(1, ...r.capacityWise.map((x) => x.pieces));
-                return (
-                  <div key={c._id} className="space-y-1 text-xs">
-                    <div className="flex justify-between">
-                      <span className="font-semibold text-gray-700">{c._id}</span>
-                      <strong>
-                        {c.pieces.toLocaleString('en-IN')} pcs · {formatINR(c.amountPaise || 0)}
-                      </strong>
-                    </div>
-                    <div className="h-2 rounded-full bg-gray-100 overflow-hidden">
-                      <div className="h-full rounded-full bg-[#185A2A]" style={{ width: `${Math.max(6, (c.pieces / maxP) * 100)}%` }} />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="bg-white border border-[#E4E7EC] rounded-2xl p-4 space-y-2.5">
-              <h2 className="text-sm font-bold text-[#17212B]">Accessory Requirements</h2>
-              {r.accessoryWise.map((a) => {
-                const maxQ = Math.max(1, ...r.accessoryWise.map((x) => x.quantity));
-                return (
-                  <div key={a._id} className="space-y-1 text-xs">
-                    <div className="flex justify-between">
-                      <span className="font-semibold text-gray-700">{a._id}</span>
-                      <strong>{a.quantity.toLocaleString('en-IN')} pcs</strong>
-                    </div>
-                    <div className="h-2 rounded-full bg-gray-100 overflow-hidden">
-                      <div className="h-full rounded-full bg-amber-500" style={{ width: `${Math.max(6, (a.quantity / maxQ) * 100)}%` }} />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="bg-white border border-[#E4E7EC] rounded-2xl p-4 space-y-2">
-              <h2 className="text-sm font-bold text-[#17212B]">Frequent Configurations</h2>
-              {r.frequentConfigs.slice(0, 8).map((f, idx) => (
-                <div key={idx} className="flex justify-between text-xs py-1 border-b border-gray-100 gap-2">
-                  <span className="truncate">{f._id.product} · {f._id.capacity} · {f._id.cap || 'No Cap'}</span>
-                  <strong className="shrink-0">{f.orders}×</strong>
-                </div>
-              ))}
-            </div>
-
-            <div className="bg-white border border-[#E4E7EC] rounded-2xl p-4 space-y-2">
-              <h2 className="text-sm font-bold text-[#17212B]">Channel &amp; Stage Breakdown</h2>
-              {(r.sourceWise || []).map((s) => (
-                <div key={s._id} className="flex justify-between text-xs py-1 border-b border-gray-100">
-                  <span className="font-semibold text-gray-700">{s._id.replace(/_/g, ' ')}</span>
-                  <strong>{s.orders} ord · {formatINR(s.amountPaise || 0)}</strong>
-                </div>
-              ))}
-              {(r.statusWise || []).map((st) => (
-                <div key={st._id} className="flex justify-between text-xs py-1 border-b border-gray-100">
-                  <span className="text-gray-600">{st._id.replace(/_/g, ' ')}</span>
-                  <strong>{st.orders} ord · {formatINR(st.amountPaise || 0)}</strong>
-                </div>
-              ))}
-            </div>
-          </div>
+          )}
         </>
       )}
     </div>

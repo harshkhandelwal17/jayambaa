@@ -47,6 +47,7 @@ export const AdminOrdersPage: React.FC = () => {
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const [status, setStatus] = React.useState(searchParams.get('status') || 'ACTIVE');
+  const [dueOnly, setDueOnly] = React.useState(searchParams.get('payment') === 'DUE');
   const [sortBy, setSortBy] = React.useState<'stage' | 'newest' | 'oldest'>('stage');
   const [search, setSearch] = React.useState(searchParams.get('search') || '');
   const [debouncedSearch, setDebouncedSearch] = React.useState(search);
@@ -65,10 +66,11 @@ export const AdminOrdersPage: React.FC = () => {
   }, [search]);
 
   const { data, isLoading } = useQuery({
-    queryKey: ['admin-orders', status, debouncedSearch, sortBy],
+    queryKey: ['admin-orders', status, debouncedSearch, sortBy, dueOnly],
     queryFn: () => {
       const p = new URLSearchParams();
       if (status !== 'ALL') p.set('status', status);
+      if (dueOnly) p.set('paymentStatus', 'DUE');
       if (debouncedSearch.trim()) p.set('search', debouncedSearch.trim());
       p.set('sort', sortBy);
       return apiFetch<{ orders: AdminOrderRow[]; stageCounts?: Record<string, number> }>(`/admin/orders?${p.toString()}`);
@@ -196,6 +198,17 @@ export const AdminOrdersPage: React.FC = () => {
               </button>
             );
           })}
+          <button
+            type="button"
+            onClick={() => setDueOnly((v) => !v)}
+            className={`min-h-[36px] px-3 rounded-full text-xs font-bold shrink-0 border transition-colors ${
+              dueOnly
+                ? 'bg-[#C45E08] text-white border-[#C45E08]'
+                : 'bg-orange-50 text-[#9A3412] border-orange-200 hover:border-orange-400'
+            }`}
+          >
+            ₹ Khata Due Only
+          </button>
         </div>
       </div>
 
