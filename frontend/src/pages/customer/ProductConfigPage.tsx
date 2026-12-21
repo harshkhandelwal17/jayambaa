@@ -142,6 +142,7 @@ export const ProductConfigPage: React.FC = () => {
   const [quantityMode, setQuantityMode] = React.useState<'PIECES' | 'PACKS'>('PIECES');
   const [quantityInput, setQuantityInput] = React.useState<number>(0);
   const [itemNotes, setItemNotes] = React.useState<string>('');
+  const [showNoteInput, setShowNoteInput] = React.useState(false);
   const [qtyError, setQtyError] = React.useState<{ message: string; lower?: number; upper?: number } | null>(null);
   const [addedToast, setAddedToast] = React.useState(false);
   const [favoriteSaved, setFavoriteSaved] = React.useState(false);
@@ -1012,13 +1013,23 @@ export const ProductConfigPage: React.FC = () => {
               </div>
             )}
 
-            <input
-              type="text"
-              value={itemNotes}
-              onChange={(e) => setItemNotes(e.target.value)}
-              placeholder="Optional note for this item (e.g. split cap colours, urgent)"
-              className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#E4E7EC] text-sm"
-            />
+            {showNoteInput || itemNotes ? (
+              <input
+                type="text"
+                value={itemNotes}
+                onChange={(e) => setItemNotes(e.target.value)}
+                placeholder={lang === 'hi' ? 'कोई विशेष नोट लिखें (वैकल्पिक)' : 'Optional note for this item (e.g. urgent)'}
+                className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#E4E7EC] text-sm"
+              />
+            ) : (
+              <button
+                type="button"
+                onClick={() => setShowNoteInput(true)}
+                className="text-xs font-bold text-[#287A38] hover:underline"
+              >
+                {lang === 'hi' ? '+ विशेष नोट लिखें (वैकल्पिक)' : '+ Add note (optional)'}
+              </button>
+            )}
           </section>
         </div>
       </div>

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Search, ShoppingBag, User, Globe, LayoutGrid, ClipboardList, X } from 'lucide-react';
+import { Search, ShoppingBag, User, Globe, LayoutGrid, ClipboardList, X, Phone } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { AppLogo } from '../components/AppLogo';
 import { apiFetch } from '../lib/api';
@@ -98,6 +98,15 @@ export const CustomerLayout: React.FC = () => {
               <ClipboardList className="w-4 h-4 text-[#287A38]" />
               <span>{t.ordersNav}</span>
             </Link>
+
+            <a
+              href="tel:+919826068066"
+              className="min-h-[44px] px-2.5 sm:px-3 rounded-xl border border-[#E4E7EC] bg-white hover:bg-[#EDF5EF] text-xs font-bold text-[#185A2A] flex items-center gap-1.5 transition-colors"
+              aria-label={lang === 'hi' ? 'मदद के लिए कॉल करें' : 'Call Support'}
+            >
+              <Phone className="w-4 h-4 text-[#287A38]" />
+              <span className="hidden sm:inline">{lang === 'hi' ? 'मदद' : 'Help'}</span>
+            </a>
 
             <button
               type="button"

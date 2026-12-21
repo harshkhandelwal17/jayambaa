@@ -58,7 +58,7 @@ export const StatusFlowGraphic: React.FC<{ status: string; showLabels?: boolean 
   const activeIdx = getFlowStepIndex(status);
 
   return (
-    <div className="flex items-center gap-1" aria-label={`Status progress ${status}`}>
+    <div className="flex flex-wrap items-center gap-x-1 gap-y-1 max-w-full" aria-label={`Status progress ${status}`}>
       {FLOW_STAGES.map((stage, idx) => {
         const done = activeIdx > idx;
         const current = activeIdx === idx;
