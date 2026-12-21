@@ -5,7 +5,7 @@ import {
   ArrowRight, ChevronDown, Grid3X3, History, Loader2, Package,
   RotateCcw, SlidersHorizontal, Star, X, AlertCircle,
 } from 'lucide-react';
-import { apiFetch } from '../../lib/api';
+import { apiFetch, formatINR } from '../../lib/api';
 import { useAppStore } from '../../store/useAppStore';
 import { translations } from '../../i18n/translations';
 import { BottlePreview, CategoryGraphic } from '../../components/BottlePreview';
@@ -26,7 +26,7 @@ interface ProductCardItem {
   categoryId?: { _id: string; name: string; slug: string };
   images?: { main?: string };
   bodyColours: string[];
-  variants: Array<{ capacity: number; unit: string; label: string }>;
+  variants: Array<{ capacity: number; unit: string; label: string; pricePaise?: number }>;
   restrictions?: { madeToOrder?: boolean; outOfMpOnly?: boolean };
 }
 
@@ -165,10 +165,11 @@ function categoryLabel(category: CategoryItem, lang: Lang) {
 }
 
 const ProductCard = React.memo(function ProductCard({
-  product, lang, onPrefetch,
+  product, lang, showPrices, onPrefetch,
 }: {
   product: ProductCardItem;
   lang: Lang;
+  showPrices: boolean;
   onPrefetch: (slug: string) => void;
 }) {
   const colours = [...new Set(product.bodyColours || [])];
@@ -176,6 +177,11 @@ const ProductCard = React.memo(function ProductCard({
   const sizes = getCapacitySummary(product.variants);
   const visibleColours = colours.slice(0, 3);
   const restriction = product.restrictions;
+  const prices = showPrices
+    ? (product.variants || []).map(v => v.pricePaise).filter((p): p is number => typeof p === 'number' && p > 0)
+    : [];
+  const minPrice = prices.length ? Math.min(...prices) : undefined;
+  const maxPrice = prices.length ? Math.max(...prices) : undefined;
   return (
     <Link
       to={'/products/' + product.slug}
@@ -239,6 +245,13 @@ const ProductCard = React.memo(function ProductCard({
             </div>
           )}
         </div>
+        {minPrice !== undefined && (
+          <p className="mt-1 text-xs font-extrabold text-[#17251C] tabular-nums">
+            {minPrice === maxPrice
+              ? `${formatINR(minPrice)} / ${tr(lang, 'pc', 'पीस')}`
+              : `${formatINR(minPrice)} – ${formatINR(maxPrice)} / ${tr(lang, 'pc', 'पीस')}`}
+          </p>
+        )}
       </div>
 
       <span className="mt-2 flex min-h-[44px] items-center justify-between gap-1 rounded-lg bg-[#287A38] px-2.5 text-xs font-semibold text-white transition-colors group-hover:bg-[#185A2A] sm:px-3 sm:text-sm">
@@ -303,7 +316,7 @@ export const CataloguePage: React.FC = () => {
   });
   const productsQuery = useQuery({
     queryKey: ['products-all'],
-    queryFn: () => apiFetch<{ products: ProductCardItem[] }>('/catalogue/products'),
+    queryFn: () => apiFetch<{ products: ProductCardItem[]; pricingPolicy?: { showPrices: boolean } }>('/catalogue/products'),
     staleTime: 5 * 60 * 1000,
   });
   const ordersQuery = useQuery({
@@ -327,6 +340,7 @@ export const CataloguePage: React.FC = () => {
   });
 
   const allProducts = productsQuery.data?.products || EMPTY_PRODUCTS;
+  const showPrices = Boolean(productsQuery.data?.pricingPolicy?.showPrices);
   const categories = categoriesQuery.data?.categories || EMPTY_CATEGORIES;
   const frequentItems = frequentQuery.data?.frequentItems || EMPTY_FREQUENT;
   const lastOrder = ordersQuery.data?.orders?.[0];
@@ -594,7 +608,7 @@ export const CataloguePage: React.FC = () => {
               </div>
             ) : (
               <div className={GRID}>
-                {products.map(product => <ProductCard key={product._id} product={product} lang={lang} onPrefetch={prefetchProduct} />)}
+                {products.map(product => <ProductCard key={product._id} product={product} lang={lang} showPrices={showPrices} onPrefetch={prefetchProduct} />)}
               </div>
             )}
           </>

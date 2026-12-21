@@ -21,7 +21,7 @@ interface DraftLine {
   capColourName?: string;
   capColourHex?: string;
   secondaryCapColourName?: string;
-  accessories: Array<{ code: string; label: string; quantity: number }>;
+  accessories: Array<{ code: string; label: string; quantity: number; unitPricePaise?: number; lineTotalPaise?: number }>;
   quantityPieces: number;
   packCount: number;
   piecesPerPack: number;
@@ -277,9 +277,14 @@ export const OrderReviewPage: React.FC = () => {
                       ({item.packCount} × {item.piecesPerPack})
                     </span>
                     {showPrices && (
-                      <span className="block text-xs font-bold text-[#17212B] mt-0.5 tabular-nums">
-                        {formatINR(item.lineTotalPaise)}
-                      </span>
+                      <div className="mt-0.5">
+                        <span className="block text-xs font-bold text-[#17212B] tabular-nums">
+                          {formatINR(item.lineTotalPaise)}
+                        </span>
+                        <span className="block text-[10px] text-gray-500 tabular-nums">
+                          {formatINR(item.unitPricePaise)} / pc
+                        </span>
+                      </div>
                     )}
                   </div>
                 </div>
@@ -295,6 +300,9 @@ export const OrderReviewPage: React.FC = () => {
                           <AccessoryIcon code={a.code} />
                         </span>
                         {a.label} ({a.quantity})
+                        {showPrices && (a.lineTotalPaise || 0) > 0 && (
+                          <span className="text-[#287A38] font-bold">+{formatINR(a.lineTotalPaise)}</span>
+                        )}
                       </span>
                     ))}
                   </div>

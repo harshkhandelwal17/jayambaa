@@ -488,13 +488,15 @@ function ProductConfiguration({ data, editLineId, editItem, lang }: ConfigProps)
 
   const pending = addMutation.isPending || favoriteMutation.isPending;
   const unitPrice = showPrices && typeof activeVariant?.pricePaise === 'number' ? activeVariant.pricePaise : undefined;
-  const estimate = unitPrice === undefined || !Number.isSafeInteger(totalPieces) || totalPieces <= 0 || invalidAccessory
-    ? undefined
-    : unitPrice * totalPieces + visibleAccessories.reduce((sum, r) => {
-      if (r.state !== 'OPTIONAL_EXTRA' || !accessoryChecked(r)) return sum;
-      const rate = r.priceByCapacityPaise?.[activeVariant!.capacity + ' ' + activeVariant!.unit] ?? r.pricePaise ?? 0;
-      return sum + rate * accessoryQuantity(r);
-    }, 0);
+  const bottleTotal = unitPrice !== undefined && Number.isSafeInteger(totalPieces) && totalPieces > 0 ? unitPrice * totalPieces : undefined;
+  const accessoryTotal = showPrices && Number.isSafeInteger(totalPieces) && totalPieces > 0 && !invalidAccessory
+    ? visibleAccessories.reduce((sum, r) => {
+        if (r.state !== 'OPTIONAL_EXTRA' || !accessoryChecked(r)) return sum;
+        const rate = r.priceByCapacityPaise?.[activeVariant!.capacity + ' ' + activeVariant!.unit] ?? r.pricePaise ?? 0;
+        return sum + rate * accessoryQuantity(r);
+      }, 0)
+    : 0;
+  const estimate = bottleTotal === undefined || invalidAccessory ? undefined : bottleTotal + accessoryTotal;
   const exactImageUrl = activeVariant?.imageUrl || (activeVariant && product.images?.byBodyColour?.[activeVariant.bodyColour])
     || (activeVariant && product.images?.byCapacity?.[activeVariant.capacity + ' ' + activeVariant.unit]) || product.images?.main;
   const quickQuantities = activeVariant ? [...new Set([
@@ -652,6 +654,9 @@ function ProductConfiguration({ data, editLineId, editItem, lang }: ConfigProps)
                       </span>
                       <span className="break-words text-center text-xs font-bold sm:text-sm">{v.label}</span>
                       {v.variation && !v.label.includes(v.variation) && <span className="text-[11px] font-normal">{v.variation}</span>}
+                      {showPrices && typeof v.pricePaise === 'number' && (
+                        <span className="text-[11px] font-bold text-[#287A38] tabular-nums">{formatINR(v.pricePaise)}/pc</span>
+                      )}
                       {selected && <span className="absolute right-1 top-1 grid h-4 w-4 place-items-center rounded-full border border-white bg-[#287A38] text-white"><Check className="h-3 w-3" aria-hidden="true"/></span>}
                     </Choice>
                   );
@@ -921,7 +926,15 @@ function ProductConfiguration({ data, editLineId, editItem, lang }: ConfigProps)
             <div className="min-w-0 flex-1">
             <span className="block text-sm font-bold text-[#185A2A] tabular-nums">{qty !== '' && totalPieces > 0 ? fmt(totalPieces) + ' ' + tr(lang, 'pcs', 'पीस') : tr(lang, 'Enter quantity', 'मात्रा भरें')}</span>
             {activeVariant && <span className="block break-words text-xs text-[#637168]">{activeVariant.label} · {effectiveCapRequired ? (selectedCapObj?.name || t.withCap) : t.withoutCap}</span>}
-            {estimate !== undefined && <span className="block text-sm font-bold">{formatINR(estimate)} <span className="text-[11px] font-normal text-[#637168]">{tr(lang, 'est.', 'अनुमानित')}</span></span>}
+            {estimate !== undefined && (
+              <span className="block text-sm font-bold text-[#17212B] tabular-nums">
+                {formatINR(estimate)}{' '}
+                <span className="text-[11px] font-normal text-[#637168]">
+                  ({tr(lang, 'Bottle', 'बोतल')} {formatINR(bottleTotal || 0)}
+                  {accessoryTotal > 0 ? ` + ${tr(lang, 'Acc.', 'एक्सेसरी')} ${formatINR(accessoryTotal)}` : ''})
+                </span>
+              </span>
+            )}
             </div>
           </div>
           <div className="grid w-full min-w-0 grid-cols-[repeat(auto-fit,minmax(min(112px,100%),1fr))] gap-2 sm:flex sm:w-auto sm:shrink-0">

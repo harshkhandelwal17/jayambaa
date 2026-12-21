@@ -207,8 +207,11 @@ export const OrderDetailPage: React.FC = () => {
               <span className="block text-[11px] text-gray-500 tabular-nums">
                 {item.packCount} × {item.piecesPerPack}
               </span>
-              {order.pricingModeSnapshot !== 'HIDDEN' && (
-                <span className="block text-xs font-bold text-[#17212B] tabular-nums">{formatINR(item.lineTotalPaise)}</span>
+              {order.pricingModeSnapshot !== 'HIDDEN' && item.lineTotalPaise > 0 && (
+                <div className="mt-0.5">
+                  <span className="block text-xs font-bold text-[#17212B] tabular-nums">{formatINR(item.lineTotalPaise)}</span>
+                  <span className="block text-[10px] text-gray-500 tabular-nums">{formatINR(item.unitPricePaise)} / pc</span>
+                </div>
               )}
             </div>
           </div>
