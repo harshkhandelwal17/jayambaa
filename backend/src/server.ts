@@ -1,6 +1,7 @@
 import { connectDB } from './config/db';
 import { env } from './config/env';
 import { createApp } from './app';
+export { default } from './index';
 
 async function bootstrap() {
   await connectDB();
@@ -10,7 +11,9 @@ async function bootstrap() {
   });
 }
 
-bootstrap().catch((err) => {
-  console.error('Failed to start server:', err);
-  process.exit(1);
-});
+if (!process.env.VERCEL) {
+  bootstrap().catch((err) => {
+    console.error('Failed to start server:', err);
+    process.exit(1);
+  });
+}

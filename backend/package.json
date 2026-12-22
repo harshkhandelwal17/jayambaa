@@ -2,7 +2,7 @@
   "name": "amba-plastolite-backend",
   "version": "1.0.0",
   "description": "Amba Plastolite B2B Ordering & Production Management API",
-  "main": "dist/server.js",
+  "main": "dist/index.js",
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc -p tsconfig.json",
