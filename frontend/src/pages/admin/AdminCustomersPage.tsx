@@ -1,7 +1,7 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Edit3, IndianRupee, KeyRound, Plus, Search, ShoppingBag } from 'lucide-react';
+import { ClipboardList, Edit3, IndianRupee, KeyRound, Plus, Search, ShoppingBag } from 'lucide-react';
 import { apiFetch, formatINR } from '../../lib/api';
 import { RupeeInput } from '../../components/RupeeInput';
 
@@ -26,9 +26,11 @@ interface CustomerRow {
 
 export const AdminCustomersPage: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const [search, setSearch] = React.useState('');
-  const [khataOnly, setKhataOnly] = React.useState(false);
+  const [khataOnly, setKhataOnly] = React.useState(searchParams.get('khata') === 'due');
+  const [sortBy, setSortBy] = React.useState<'udhar' | 'name'>('udhar');
   const [modalOpen, setModalOpen] = React.useState(false);
   const [editingCustomer, setEditingCustomer] = React.useState<CustomerRow | null>(null);
   const [resetId, setResetId] = React.useState<string | null>(null);
@@ -176,24 +178,76 @@ export const AdminCustomersPage: React.FC = () => {
     setModalOpen(true);
   };
 
+  React.useEffect(() => {
+    setKhataOnly(searchParams.get('khata') === 'due');
+  }, [searchParams]);
+
   const allCustomers = data?.customers || [];
   const dueCustomers = allCustomers.filter((c) => (c.khataDuePaise || 0) > 0);
   const totalKhataDue = dueCustomers.reduce((s, c) => s + (c.khataDuePaise || 0), 0);
-  const customers = khataOnly
-    ? [...dueCustomers].sort((a, b) => (b.khataDuePaise || 0) - (a.khataDuePaise || 0))
-    : allCustomers;
+  const customers = React.useMemo(() => {
+    const base = khataOnly ? [...dueCustomers] : [...allCustomers];
+    if (sortBy === 'udhar') {
+      return base.sort((a, b) => (b.khataDuePaise || 0) - (a.khataDuePaise || 0));
+    }
+    return base.sort((a, b) => a.companyName.localeCompare(b.companyName));
+  }, [allCustomers, dueCustomers, khataOnly, sortBy]);
   const selectedPricingProd = prodData?.products.find((p) => p._id === pricingProductId);
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl font-bold text-[#17212B]">Customer Accounts</h1>
+        <div>
+          <h1 className="text-xl font-bold text-[#17212B]">Customers &amp; Khata</h1>
+          <p className="text-xs text-gray-500">Party accounts, custom rates aur kisse kitna udhar hai</p>
+        </div>
         <button
           type="button"
           onClick={openCreate}
           className="min-h-[44px] px-4 rounded-xl bg-[#287A38] text-white font-bold text-sm inline-flex items-center gap-1.5"
         >
           <Plus className="w-4 h-4" /> Add Customer
+        </button>
+      </div>
+
+      {/* 3-Card Khata Summary Strip */}
+      <div className="grid grid-cols-3 gap-2.5">
+        <button
+          type="button"
+          onClick={() => {
+            setKhataOnly(false);
+            setSearchParams({});
+          }}
+          className={`text-left bg-white border rounded-2xl p-3.5 transition-colors ${
+            !khataOnly ? 'border-[#287A38] ring-1 ring-[#287A38]/20' : 'border-[#E4E7EC]'
+          }`}
+        >
+          <p className="text-[11px] font-bold text-gray-500 uppercase">Total Parties</p>
+          <p className="text-xl font-extrabold text-[#17212B] tabular-nums mt-0.5">{allCustomers.length}</p>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setKhataOnly(true);
+            setSearchParams({ khata: 'due' });
+          }}
+          className={`text-left bg-white border rounded-2xl p-3.5 transition-colors ${
+            khataOnly ? 'border-[#C45E08] ring-1 ring-[#C45E08]/20' : 'border-[#E4E7EC]'
+          }`}
+        >
+          <p className="text-[11px] font-bold text-gray-500 uppercase">Udhar Parties</p>
+          <p className="text-xl font-extrabold text-[#C45E08] tabular-nums mt-0.5">{dueCustomers.length}</p>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setKhataOnly(true);
+            setSearchParams({ khata: 'due' });
+          }}
+          className="text-left bg-orange-50/60 border border-orange-200 rounded-2xl p-3.5"
+        >
+          <p className="text-[11px] font-bold text-[#9A3412] uppercase">Total Udhar</p>
+          <p className="text-xl font-extrabold text-[#9A3412] tabular-nums mt-0.5">{formatINR(totalKhataDue)}</p>
         </button>
       </div>
 
@@ -208,10 +262,21 @@ export const AdminCustomersPage: React.FC = () => {
             className="w-full min-h-[44px] pl-9 pr-3 rounded-xl border border-[#E4E7EC] text-sm"
           />
         </div>
+        <select
+          value={sortBy}
+          onChange={(e) => setSortBy(e.target.value as 'udhar' | 'name')}
+          className="min-h-[44px] px-3 rounded-xl border border-[#E4E7EC] bg-[#F7F8FA] text-xs font-bold text-[#17212B]"
+        >
+          <option value="udhar">Sort: Highest Udhar First</option>
+          <option value="name">Sort: Company Name (A-Z)</option>
+        </select>
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
-            onClick={() => setKhataOnly(false)}
+            onClick={() => {
+              setKhataOnly(false);
+              setSearchParams({});
+            }}
             className={`min-h-[40px] px-3.5 rounded-xl border text-xs font-bold ${
               !khataOnly ? 'bg-[#287A38] text-white border-[#287A38]' : 'bg-[#F7F8FA] text-[#17212B] border-[#E4E7EC]'
             }`}
@@ -220,14 +285,17 @@ export const AdminCustomersPage: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={() => setKhataOnly(true)}
+            onClick={() => {
+              setKhataOnly(true);
+              setSearchParams({ khata: 'due' });
+            }}
             className={`min-h-[40px] px-3.5 rounded-xl border text-xs font-bold tabular-nums ${
               khataOnly
                 ? 'bg-[#C45E08] text-white border-[#C45E08]'
                 : 'bg-orange-50 text-[#9A3412] border-orange-200'
             }`}
           >
-            Khata Due ({dueCustomers.length}) · {formatINR(totalKhataDue)}
+            Udhar Only ({dueCustomers.length})
           </button>
         </div>
       </div>
@@ -240,82 +308,197 @@ export const AdminCustomersPage: React.FC = () => {
 
       {isLoading ? (
         <div className="p-6 text-sm text-gray-500">Loading customers...</div>
+      ) : customers.length === 0 ? (
+        <div className="bg-white border border-[#E4E7EC] rounded-2xl p-8 text-center text-sm text-gray-500">
+          Koi customer match nahi hua.
+        </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {customers.map((c) => (
-            <div key={c._id} className="bg-white border border-[#E4E7EC] rounded-2xl p-4 space-y-2">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <span className="text-xs font-bold text-[#287A38]">{c.customerCode}</span>
-                  <h3 className="text-base font-bold text-[#17212B]">{c.companyName}</h3>
-                  <p className="text-xs text-gray-600">
-                    {c.contactName} · {c.mobile} · Pricing: <strong>{c.pricingMode}</strong>
-                  </p>
+        <>
+          {/* Desktop Clean Scannable Table */}
+          <div className="hidden lg:block bg-white border border-[#E4E7EC] rounded-2xl overflow-hidden">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="bg-[#F7F8FA] border-b border-[#E4E7EC] text-[11px] font-bold uppercase tracking-wider text-gray-500">
+                  <th className="py-3 px-4">Party / Company</th>
+                  <th className="py-3 px-4">Contact &amp; Mobile</th>
+                  <th className="py-3 px-4 text-right">Udhar (Due)</th>
+                  <th className="py-3 px-4 text-right">Total Paid</th>
+                  <th className="py-3 px-4 text-center">Status</th>
+                  <th className="py-3 px-4 text-right">Quick Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E4E7EC] text-sm">
+                {customers.map((c) => (
+                  <tr key={c._id} className="hover:bg-[#F7F8FA]/70 transition-colors">
+                    <td className="py-3 px-4">
+                      <div className="flex items-center gap-2">
+                        <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-[#EDF5EF] text-[#185A2A] tabular-nums">
+                          {c.customerCode}
+                        </span>
+                        <span className="font-bold text-[#17212B]">{c.companyName}</span>
+                      </div>
+                      <p className="text-xs text-gray-500 mt-0.5 truncate max-w-[260px]">
+                        {c.city}, {c.state} {c.gstNumber ? `· GST: ${c.gstNumber}` : ''}
+                      </p>
+                    </td>
+                    <td className="py-3 px-4">
+                      <p className="font-semibold text-[#17212B] text-xs">{c.contactName}</p>
+                      <a href={`tel:${c.mobile}`} className="text-xs font-bold text-[#287A38] hover:underline tabular-nums">
+                        {c.mobile}
+                      </a>
+                    </td>
+                    <td className="py-3 px-4 text-right tabular-nums">
+                      {(c.khataDuePaise || 0) > 0 ? (
+                        <span className="inline-block px-2.5 py-1 rounded-lg bg-orange-100 text-[#9A3412] font-extrabold text-xs">
+                          {formatINR(c.khataDuePaise)}
+                        </span>
+                      ) : (
+                        <span className="inline-block px-2.5 py-1 rounded-lg bg-[#EDF5EF] text-[#185A2A] font-bold text-xs">
+                          Clear
+                        </span>
+                      )}
+                    </td>
+                    <td className="py-3 px-4 text-right tabular-nums text-xs font-bold text-gray-700">
+                      {formatINR(c.totalPaidPaise || 0)}
+                    </td>
+                    <td className="py-3 px-4 text-center">
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                          c.status === 'ACTIVE' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-700'
+                        }`}
+                      >
+                        {c.status}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4">
+                      <div className="flex items-center justify-end gap-1.5">
+                        {c.status === 'ACTIVE' && (
+                          <button
+                            type="button"
+                            onClick={() => navigate(`/admin/orders/new?customerId=${c._id}`)}
+                            className="h-8 px-2.5 rounded-lg bg-[#287A38] text-white text-xs font-bold inline-flex items-center gap-1"
+                          >
+                            <ShoppingBag className="w-3.5 h-3.5" /> + Order
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/admin/orders?search=${encodeURIComponent(c.customerCode)}`)}
+                          className="h-8 px-2.5 rounded-lg bg-orange-50 text-[#9A3412] border border-orange-200 text-xs font-bold inline-flex items-center gap-1"
+                        >
+                          <ClipboardList className="w-3.5 h-3.5" /> Orders
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => openEdit(c)}
+                          className="h-8 px-2.5 rounded-lg bg-[#EDF5EF] text-[#185A2A] text-xs font-bold inline-flex items-center gap-1"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" /> Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPricingCustomer(c)}
+                          className="h-8 px-2.5 rounded-lg border border-[#E4E7EC] text-xs font-semibold inline-flex items-center gap-1 hover:bg-gray-50"
+                        >
+                          <IndianRupee className="w-3.5 h-3.5 text-[#287A38]" /> Rates
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setResetId(c._id)}
+                          className="h-8 px-2.5 rounded-lg border border-[#E4E7EC] text-xs font-semibold inline-flex items-center gap-1 hover:bg-gray-50"
+                        >
+                          <KeyRound className="w-3.5 h-3.5" /> Pwd
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => toggleStatusMutation.mutate(c)}
+                          className="h-8 px-2.5 rounded-lg border border-[#E4E7EC] text-xs font-semibold hover:bg-gray-50"
+                        >
+                          {c.status === 'ACTIVE' ? 'Disable' : 'Enable'}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Mobile Clean Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 lg:hidden">
+            {customers.map((c) => (
+              <div key={c._id} className="bg-white border border-[#E4E7EC] rounded-2xl p-4 space-y-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <span className="text-xs font-bold text-[#287A38]">{c.customerCode}</span>
+                    <h3 className="text-base font-bold text-[#17212B]">{c.companyName}</h3>
+                    <p className="text-xs text-gray-600">
+                      {c.contactName} · <a href={`tel:${c.mobile}`} className="font-bold text-[#287A38]">{c.mobile}</a>
+                    </p>
+                  </div>
+                  <div className="flex flex-col items-end gap-1">
+                    {(c.khataDuePaise || 0) > 0 ? (
+                      <span className="px-2.5 py-0.5 rounded-full bg-orange-100 text-[#9A3412] text-xs font-extrabold tabular-nums">
+                        Udhar: {formatINR(c.khataDuePaise)}
+                      </span>
+                    ) : (
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#EDF5EF] text-[#185A2A] text-[11px] font-bold">
+                        Khata Clear
+                      </span>
+                    )}
+                    <span className="text-[11px] text-gray-500 tabular-nums">Paid: {formatINR(c.totalPaidPaise || 0)}</span>
+                  </div>
                 </div>
-                <div className="flex flex-col items-end gap-1">
-                  <span
-                    className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                      c.status === 'ACTIVE' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-700'
-                    }`}
-                  >
-                    {c.status}
-                  </span>
-                  {(c.khataDuePaise || 0) > 0 ? (
-                    <span className="px-2.5 py-0.5 rounded-full bg-orange-100 text-[#9A3412] text-[11px] font-extrabold tabular-nums">
-                      Khata Due: {formatINR(c.khataDuePaise)}
-                    </span>
-                  ) : (
-                    <span className="px-2 py-0.5 rounded-full bg-[#EDF5EF] text-[#185A2A] text-[10px] font-bold">
-                      Khata Clear
-                    </span>
+                <div className="flex flex-wrap gap-2 pt-2 border-t border-[#E4E7EC]">
+                  {c.status === 'ACTIVE' && (
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/admin/orders/new?customerId=${c._id}`)}
+                      className="min-h-[38px] px-3 rounded-lg bg-[#287A38] text-white text-xs font-bold inline-flex items-center gap-1"
+                    >
+                      <ShoppingBag className="w-3.5 h-3.5" /> + Order
+                    </button>
                   )}
-                </div>
-              </div>
-              <p className="text-xs text-gray-500">
-                {c.deliveryAddress}, {c.city}, {c.state} {c.gstNumber ? `· GST: ${c.gstNumber}` : ''}
-              </p>
-              <div className="flex flex-wrap gap-2 pt-2 border-t border-[#E4E7EC]">
-                {c.status === 'ACTIVE' && (
                   <button
                     type="button"
-                    onClick={() => navigate(`/admin/orders/new?customerId=${c._id}`)}
-                    className="min-h-[38px] px-3 rounded-lg bg-[#287A38] text-white text-xs font-bold inline-flex items-center gap-1"
+                    onClick={() => navigate(`/admin/orders?search=${encodeURIComponent(c.customerCode)}`)}
+                    className="min-h-[38px] px-3 rounded-lg bg-orange-50 text-[#9A3412] border border-orange-200 text-xs font-bold inline-flex items-center gap-1"
                   >
-                    <ShoppingBag className="w-3.5 h-3.5" /> + Order
+                    <ClipboardList className="w-3.5 h-3.5" /> Orders
                   </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => openEdit(c)}
-                  className="min-h-[38px] px-3 rounded-lg bg-[#EDF5EF] text-[#185A2A] text-xs font-bold inline-flex items-center gap-1"
-                >
-                  <Edit3 className="w-3.5 h-3.5" /> Edit
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPricingCustomer(c)}
-                  className="min-h-[38px] px-3 rounded-lg border border-[#E4E7EC] text-xs font-semibold inline-flex items-center gap-1"
-                >
-                  <IndianRupee className="w-3.5 h-3.5 text-[#287A38]" /> Custom Rates
-                </button>
-                <button
-                  type="button"
-                  onClick={() => toggleStatusMutation.mutate(c)}
-                  className="min-h-[38px] px-3 rounded-lg border border-[#E4E7EC] text-xs font-semibold"
-                >
-                  {c.status === 'ACTIVE' ? 'Disable' : 'Enable'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setResetId(c._id)}
-                  className="min-h-[38px] px-3 rounded-lg border border-[#E4E7EC] text-xs font-semibold inline-flex items-center gap-1"
-                >
-                  <KeyRound className="w-3.5 h-3.5" /> Password
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => openEdit(c)}
+                    className="min-h-[38px] px-3 rounded-lg bg-[#EDF5EF] text-[#185A2A] text-xs font-bold inline-flex items-center gap-1"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" /> Edit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPricingCustomer(c)}
+                    className="min-h-[38px] px-3 rounded-lg border border-[#E4E7EC] text-xs font-semibold inline-flex items-center gap-1"
+                  >
+                    <IndianRupee className="w-3.5 h-3.5 text-[#287A38]" /> Rates
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => toggleStatusMutation.mutate(c)}
+                    className="min-h-[38px] px-3 rounded-lg border border-[#E4E7EC] text-xs font-semibold"
+                  >
+                    {c.status === 'ACTIVE' ? 'Disable' : 'Enable'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setResetId(c._id)}
+                    className="min-h-[38px] px-3 rounded-lg border border-[#E4E7EC] text-xs font-semibold inline-flex items-center gap-1"
+                  >
+                    <KeyRound className="w-3.5 h-3.5" /> Password
+                  </button>
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        </>
       )}
 
       {/* Create / Edit Customer Modal */}

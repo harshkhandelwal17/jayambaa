@@ -29,15 +29,18 @@ const PRIMARY_NAV = [
   { to: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/admin/orders', label: 'Orders Queue', icon: ClipboardList },
   { to: '/admin/orders/new', label: 'Phone Order', icon: PhoneCall },
-  { to: '/admin/customers', label: 'Customers', icon: Users },
-  { to: '/admin/products', label: 'Products', icon: Package },
+  { to: '/admin/customers', label: 'Customers & Khata', icon: Users },
   { to: '/admin/production', label: 'Production', icon: Factory },
 ];
 
-const SETUP_NAV = [
+const CATALOGUE_NAV = [
+  { to: '/admin/products', label: 'Products', icon: Package },
   { to: '/admin/categories', label: 'Categories', icon: FolderTree },
   { to: '/admin/accessories', label: 'Caps & Acc.', icon: Sliders },
-  { to: '/admin/reports', label: 'Reports', icon: BarChart3 },
+  { to: '/admin/reports', label: 'Reports & Excel', icon: BarChart3 },
+];
+
+const SYSTEM_NAV = [
   { to: '/admin/staff', label: 'Staff', icon: UserCog },
   { to: '/admin/settings', label: 'Settings', icon: Settings },
 ];
@@ -93,6 +96,7 @@ export const AdminLayout: React.FC = () => {
   const renderLinks = (closeMenu?: () => void) => (
     <>
       <div className="space-y-1">
+        <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">Daily Work</p>
         {PRIMARY_NAV.map((item) => {
           const Icon = item.icon;
           return (
@@ -115,8 +119,30 @@ export const AdminLayout: React.FC = () => {
       </div>
 
       <div className="pt-3 mt-3 border-t border-[#E4E7EC] space-y-1">
-        <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">Manage</p>
-        {SETUP_NAV.map((item) => {
+        <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">Catalogue &amp; Reports</p>
+        {CATALOGUE_NAV.map((item) => {
+          const Icon = item.icon;
+          return (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              onClick={closeMenu}
+              className={({ isActive }) =>
+                `min-h-[38px] px-3 rounded-xl flex items-center gap-2.5 text-xs font-semibold transition-colors ${
+                  isActive ? 'bg-[#EDF5EF] text-[#185A2A]' : 'text-gray-600 hover:bg-gray-50'
+                }`
+              }
+            >
+              <Icon className="w-4 h-4 shrink-0" />
+              <span>{item.label}</span>
+            </NavLink>
+          );
+        })}
+      </div>
+
+      <div className="pt-3 mt-3 border-t border-[#E4E7EC] space-y-1">
+        <p className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-gray-400">System</p>
+        {SYSTEM_NAV.map((item) => {
           const Icon = item.icon;
           return (
             <NavLink

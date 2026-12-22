@@ -2,7 +2,7 @@ import React from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, CheckCircle2, Eye, Factory, Phone, PhoneCall, Plus, Printer, Search } from 'lucide-react';
-import { apiFetch, printPdfUrl } from '../../lib/api';
+import { apiFetch, formatINR, printPdfUrl } from '../../lib/api';
 import { StatusBadge, StatusFlowGraphic } from '../../components/StatusBadge';
 import { BottlePreview } from '../../components/BottlePreview';
 
@@ -11,6 +11,8 @@ interface AdminOrderRow {
   orderNumber: string;
   status: string;
   paymentStatus?: 'UNPAID' | 'PARTIAL' | 'PAID';
+  totalAmountPaise?: number;
+  paidAmountPaise?: number;
   source?: 'CUSTOMER_WEB' | 'ADMIN_PHONE' | 'REPEAT_ORDER';
   totalLines: number;
   totalQuantityPieces: number;
@@ -32,9 +34,7 @@ interface AdminOrderRow {
 
 const STATUS_TABS = [
   { key: 'ACTIVE', label: 'Active' },
-  { key: 'RECEIVED', label: 'New / Received' },
-  { key: 'UNDER_REVIEW', label: 'Review' },
-  { key: 'CONFIRMED', label: 'Confirmed' },
+  { key: 'RECEIVED', label: 'New' },
   { key: 'RELEASED_TO_PRODUCTION', label: 'In Plant' },
   { key: 'IN_PRODUCTION', label: 'Making' },
   { key: 'READY', label: 'Ready' },
@@ -288,7 +288,7 @@ export const AdminOrdersPage: React.FC = () => {
                       )}
                       {o.status !== 'CANCELLED' && (
                         <span
-                          className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold tabular-nums ${
                             o.paymentStatus === 'PAID'
                               ? 'bg-green-100 text-green-800'
                               : o.paymentStatus === 'PARTIAL'
@@ -296,7 +296,9 @@ export const AdminOrdersPage: React.FC = () => {
                               : 'bg-orange-100 text-[#9A3412]'
                           }`}
                         >
-                          {o.paymentStatus === 'PAID' ? 'Paid' : o.paymentStatus === 'PARTIAL' ? 'Partial' : 'Khata Due'}
+                          {o.paymentStatus === 'PAID'
+                            ? `Paid · ${formatINR(o.totalAmountPaise || 0)}`
+                            : `Udhar: ${formatINR(Math.max(0, (o.totalAmountPaise || 0) - (o.paidAmountPaise || 0)))}`}
                         </span>
                       )}
                     </div>
