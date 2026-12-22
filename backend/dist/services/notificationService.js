@@ -1,16 +1,22 @@
 "use strict";
-var __importDefault = (this && this.__importDefault) || function (mod) {
-    return (mod && mod.__esModule) ? mod : { "default": mod };
-};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.getOrCreateVapidKeys = getOrCreateVapidKeys;
 exports.createNotification = createNotification;
 exports.buildManualWhatsAppLink = buildManualWhatsAppLink;
-const web_push_1 = __importDefault(require("web-push"));
 const Notification_1 = require("../models/Notification");
 const PushSubscription_1 = require("../models/PushSubscription");
 const Settings_1 = require("../models/Settings");
 const env_1 = require("../config/env");
+let cachedWebPush = null;
+async function getWebPush() {
+    if (cachedWebPush)
+        return cachedWebPush;
+    // Preserve native ESM dynamic import() even when TypeScript compiles to CommonJS
+    const dynamicImport = new Function('specifier', 'return import(specifier)');
+    const mod = await dynamicImport('web-push');
+    cachedWebPush = (mod.default || mod);
+    return cachedWebPush;
+}
 let cachedVapid = null;
 async function getOrCreateVapidKeys() {
     if (cachedVapid)
@@ -23,7 +29,8 @@ async function getOrCreateVapidKeys() {
         cachedVapid = { publicKey: settings.vapidPublicKey, privateKey: settings.vapidPrivateKey };
         return cachedVapid;
     }
-    const keys = web_push_1.default.generateVAPIDKeys();
+    const webpush = await getWebPush();
+    const keys = webpush.generateVAPIDKeys();
     settings.vapidPublicKey = keys.publicKey;
     settings.vapidPrivateKey = keys.privateKey;
     await settings.save();
@@ -41,8 +48,9 @@ async function dispatchWebPush(params) {
         const subs = await PushSubscription_1.PushSubscription.find(filter).lean();
         if (!subs.length)
             return;
+        const webpush = await getWebPush();
         const vapid = await getOrCreateVapidKeys();
-        web_push_1.default.setVapidDetails('mailto:ambaplasto@gmail.com', vapid.publicKey, vapid.privateKey);
+        webpush.setVapidDetails('mailto:ambaplasto@gmail.com', vapid.publicKey, vapid.privateKey);
         const targetUrl = params.targetRole === 'ADMIN'
             ? params.orderId
                 ? `/admin/orders/${params.orderId.toString()}`
@@ -61,7 +69,7 @@ async function dispatchWebPush(params) {
         });
         await Promise.all(subs.map(async (sub) => {
             try {
-                await web_push_1.default.sendNotification({
+                await webpush.sendNotification({
                     endpoint: sub.endpoint,
                     keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth },
                 }, payload);

@@ -1,9 +1,21 @@
 import mongoose from 'mongoose';
-import webpush from 'web-push';
+import type webpushTypes from 'web-push';
 import { Notification } from '../models/Notification';
 import { PushSubscription } from '../models/PushSubscription';
 import { Settings } from '../models/Settings';
 import { env } from '../config/env';
+
+let cachedWebPush: typeof webpushTypes | null = null;
+async function getWebPush(): Promise<typeof webpushTypes> {
+  if (cachedWebPush) return cachedWebPush;
+  // Preserve native ESM dynamic import() even when TypeScript compiles to CommonJS
+  const dynamicImport = new Function('specifier', 'return import(specifier)') as (
+    specifier: string
+  ) => Promise<{ default?: typeof webpushTypes } & typeof webpushTypes>;
+  const mod = await dynamicImport('web-push');
+  cachedWebPush = (mod.default || mod) as typeof webpushTypes;
+  return cachedWebPush;
+}
 
 let cachedVapid: { publicKey: string; privateKey: string } | null = null;
 
@@ -20,6 +32,7 @@ export async function getOrCreateVapidKeys(): Promise<{ publicKey: string; priva
     return cachedVapid;
   }
 
+  const webpush = await getWebPush();
   const keys = webpush.generateVAPIDKeys();
   settings.vapidPublicKey = keys.publicKey;
   settings.vapidPrivateKey = keys.privateKey;
@@ -46,6 +59,7 @@ async function dispatchWebPush(params: {
     const subs = await PushSubscription.find(filter).lean();
     if (!subs.length) return;
 
+    const webpush = await getWebPush();
     const vapid = await getOrCreateVapidKeys();
     webpush.setVapidDetails('mailto:ambaplasto@gmail.com', vapid.publicKey, vapid.privateKey);
 

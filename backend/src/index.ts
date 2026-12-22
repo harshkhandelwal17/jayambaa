@@ -28,5 +28,9 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     return;
   }
 
-  return cachedApp(req, res);
+  return new Promise<void>((resolve) => {
+    res.on('finish', resolve);
+    res.on('close', resolve);
+    cachedApp!(req, res);
+  });
 }
