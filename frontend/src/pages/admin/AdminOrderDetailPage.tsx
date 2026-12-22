@@ -476,6 +476,14 @@ export const AdminOrderDetailPage: React.FC = () => {
         </div>
       )}
 
+      {(transitionMutation.isError || saveEditMutation.isError || paymentMutation.isError) && (
+        <div className="px-4 py-2.5 rounded-xl bg-red-50 border border-red-200 text-xs font-bold text-red-700 flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4" />{' '}
+          {((transitionMutation.error || saveEditMutation.error || paymentMutation.error) as Error)?.message ||
+            'Action failed. Please try again.'}
+        </div>
+      )}
+
       {/* Payment Collection & Khata Bar */}
       {order.status !== 'CANCELLED' && (
         <div className="bg-white border border-[#E4E7EC] rounded-2xl p-4 space-y-3">

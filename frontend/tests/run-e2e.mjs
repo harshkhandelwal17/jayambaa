@@ -56,6 +56,7 @@ async function main() {
 
     // Start Backend
     const backend = startProc('node', ['dist/server.js'], { cwd: backendDir, env });
+    backend.stderr?.on('data', (d) => process.stderr.write(`[BE-ERR] ${d}`));
     procs.push(backend);
     await waitForOutput(backend, `Running on port ${BACKEND_PORT}`);
 

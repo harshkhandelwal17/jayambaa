@@ -57,7 +57,7 @@ export const NotificationBell: React.FC<{ role: 'ADMIN' | 'PRODUCTION' | 'CUSTOM
         try {
           new Notification(newestUnread.title, {
             body: newestUnread.message,
-            icon: '/icon.svg',
+            icon: '/logo.png',
           });
         } catch {}
       }

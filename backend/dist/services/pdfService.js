@@ -4,6 +4,8 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.generateOrderPdfBuffer = generateOrderPdfBuffer;
+const fs_1 = __importDefault(require("fs"));
+const path_1 = __importDefault(require("path"));
 const pdfkit_1 = __importDefault(require("pdfkit"));
 const Settings_1 = require("../models/Settings");
 const sanitize_1 = require("../utils/sanitize");
@@ -88,6 +90,19 @@ function drawFallbackBottleGraphic(doc, x, y, size, bodyColour, capRequired, cap
     }
     doc.restore();
 }
+let cachedLogoBuffer;
+function getCompanyLogoBuffer() {
+    if (cachedLogoBuffer !== undefined)
+        return cachedLogoBuffer;
+    try {
+        const logoPath = path_1.default.resolve(process.cwd(), 'public/logo.png');
+        cachedLogoBuffer = fs_1.default.existsSync(logoPath) ? fs_1.default.readFileSync(logoPath) : null;
+    }
+    catch {
+        cachedLogoBuffer = null;
+    }
+    return cachedLogoBuffer;
+}
 async function generateOrderPdfBuffer(input) {
     const settings = await Settings_1.Settings.findOne({ key: 'GLOBAL' }).lean();
     const companyName = settings?.companyName || 'Amba Plastolite';
@@ -115,15 +130,26 @@ async function generateOrderPdfBuffer(input) {
         doc.on('data', (chunk) => chunks.push(chunk));
         doc.on('end', () => resolve(Buffer.concat(chunks)));
         doc.on('error', reject);
+        const logoBuf = getCompanyLogoBuffer();
         const drawHeader = () => {
-            doc.fillColor('#185A2A').fontSize(16).font('Helvetica-Bold').text(companyName.toUpperCase(), 36, 36);
+            if (logoBuf) {
+                try {
+                    doc.image(logoBuf, 36, 30, { height: 28 });
+                }
+                catch {
+                    doc.fillColor('#185A2A').fontSize(16).font('Helvetica-Bold').text(companyName.toUpperCase(), 36, 36);
+                }
+            }
+            else {
+                doc.fillColor('#185A2A').fontSize(16).font('Helvetica-Bold').text(companyName.toUpperCase(), 36, 36);
+            }
             doc
                 .fillColor('#333333')
                 .fontSize(8)
                 .font('Helvetica')
-                .text(`Adm. Office: ${admOffice}`, 36, 56)
-                .text(`Works: ${works}`, 36, 67)
-                .text(`Phone / WhatsApp: ${phone}`, 36, 78);
+                .text(`Adm. Office: ${admOffice}`, 36, 60)
+                .text(`Works: ${works}`, 36, 70)
+                .text(`Phone / WhatsApp: ${phone}`, 36, 80);
             const docTitle = input.kind === 'PRODUCTION_JOB_SHEET'
                 ? 'PRODUCTION JOB SHEET'
                 : input.kind === 'CONFIRMED_ORDER'

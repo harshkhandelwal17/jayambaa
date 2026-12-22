@@ -1,3 +1,5 @@
+import fs from 'fs';
+import path from 'path';
 import PDFDocument from 'pdfkit';
 import { IOrder } from '../models/Order';
 import { IOrderRevision } from '../models/OrderRevision';
@@ -105,6 +107,18 @@ function drawFallbackBottleGraphic(
   doc.restore();
 }
 
+let cachedLogoBuffer: Buffer | null | undefined;
+function getCompanyLogoBuffer(): Buffer | null {
+  if (cachedLogoBuffer !== undefined) return cachedLogoBuffer;
+  try {
+    const logoPath = path.resolve(process.cwd(), 'public/logo.png');
+    cachedLogoBuffer = fs.existsSync(logoPath) ? fs.readFileSync(logoPath) : null;
+  } catch {
+    cachedLogoBuffer = null;
+  }
+  return cachedLogoBuffer;
+}
+
 export async function generateOrderPdfBuffer(input: RenderPdfInput): Promise<Buffer> {
   const settings = await Settings.findOne({ key: 'GLOBAL' }).lean();
   const companyName = settings?.companyName || 'Amba Plastolite';
@@ -141,15 +155,25 @@ export async function generateOrderPdfBuffer(input: RenderPdfInput): Promise<Buf
     doc.on('end', () => resolve(Buffer.concat(chunks)));
     doc.on('error', reject);
 
+    const logoBuf = getCompanyLogoBuffer();
+
     const drawHeader = () => {
-      doc.fillColor('#185A2A').fontSize(16).font('Helvetica-Bold').text(companyName.toUpperCase(), 36, 36);
+      if (logoBuf) {
+        try {
+          doc.image(logoBuf, 36, 30, { height: 28 });
+        } catch {
+          doc.fillColor('#185A2A').fontSize(16).font('Helvetica-Bold').text(companyName.toUpperCase(), 36, 36);
+        }
+      } else {
+        doc.fillColor('#185A2A').fontSize(16).font('Helvetica-Bold').text(companyName.toUpperCase(), 36, 36);
+      }
       doc
         .fillColor('#333333')
         .fontSize(8)
         .font('Helvetica')
-        .text(`Adm. Office: ${admOffice}`, 36, 56)
-        .text(`Works: ${works}`, 36, 67)
-        .text(`Phone / WhatsApp: ${phone}`, 36, 78);
+        .text(`Adm. Office: ${admOffice}`, 36, 60)
+        .text(`Works: ${works}`, 36, 70)
+        .text(`Phone / WhatsApp: ${phone}`, 36, 80);
 
       const docTitle =
         input.kind === 'PRODUCTION_JOB_SHEET'
