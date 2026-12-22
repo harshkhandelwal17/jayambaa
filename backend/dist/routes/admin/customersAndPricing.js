@@ -221,5 +221,73 @@ router.put('/customers/:id/pricing', (0, auth_1.requirePermission)('customers:wr
         next(err);
     }
 });
+const collectPaymentSchema = zod_1.z.object({
+    amountPaise: zod_1.z.number().int().positive(),
+    paymentMode: zod_1.z.enum(['CASH', 'UPI', 'BANK_TRANSFER', 'CHEQUE']).default('CASH'),
+    paymentNote: zod_1.z.string().max(400).optional().default(''),
+});
+router.post('/customers/:id/collect-payment', (0, auth_1.requirePermission)('orders:write'), (0, errorAndValidation_1.validateBody)(collectPaymentSchema), async (req, res, next) => {
+    try {
+        const customer = await Customer_1.Customer.findById(req.params.id);
+        if (!customer)
+            throw new errors_1.AppError('Customer not found', 404, 'CUSTOMER_NOT_FOUND');
+        const dueOrders = await Order_1.Order.find({
+            customerId: customer._id,
+            status: { $ne: 'CANCELLED' },
+            $expr: { $lt: [{ $ifNull: ['$paidAmountPaise', 0] }, '$totalAmountPaise'] },
+        }).sort({ createdAt: 1 });
+        if (dueOrders.length === 0) {
+            throw new errors_1.AppError('No pending Khata due for this customer', 400, 'NO_KHATA_DUE');
+        }
+        let remaining = req.body.amountPaise;
+        let appliedPaise = 0;
+        const appliedOrders = [];
+        for (const order of dueOrders) {
+            if (remaining <= 0)
+                break;
+            const alreadyPaid = order.paidAmountPaise || 0;
+            const orderDue = Math.max(0, order.totalAmountPaise - alreadyPaid);
+            if (orderDue <= 0)
+                continue;
+            const apply = Math.min(remaining, orderDue);
+            order.paidAmountPaise = alreadyPaid + apply;
+            order.paymentStatus = order.paidAmountPaise >= order.totalAmountPaise ? 'PAID' : 'PARTIAL';
+            order.paymentMode = req.body.paymentMode;
+            if (req.body.paymentNote) {
+                order.paymentNote = req.body.paymentNote;
+            }
+            await order.save();
+            remaining -= apply;
+            appliedPaise += apply;
+            appliedOrders.push({ orderNumber: order.orderNumber, appliedPaise: apply });
+        }
+        await (0, auditService_1.recordAuditLog)({
+            actor: req.auth.user,
+            action: 'CUSTOMER_KHATA_PAYMENT',
+            entityType: 'Customer',
+            entityId: customer._id.toString(),
+            metadata: {
+                customerCode: customer.customerCode,
+                companyName: customer.companyName,
+                requestedPaise: req.body.amountPaise,
+                appliedPaise,
+                paymentMode: req.body.paymentMode,
+                paymentNote: req.body.paymentNote,
+                appliedOrders,
+            },
+            ipAddress: req.ip,
+        });
+        res.json({
+            success: true,
+            appliedPaise,
+            unappliedPaise: remaining,
+            updatedOrdersCount: appliedOrders.length,
+            appliedOrders,
+        });
+    }
+    catch (err) {
+        next(err);
+    }
+});
 exports.default = router;
 //# sourceMappingURL=customersAndPricing.js.map

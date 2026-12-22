@@ -250,4 +250,83 @@ router.put(
   }
 );
 
+const collectPaymentSchema = z.object({
+  amountPaise: z.number().int().positive(),
+  paymentMode: z.enum(['CASH', 'UPI', 'BANK_TRANSFER', 'CHEQUE']).default('CASH'),
+  paymentNote: z.string().max(400).optional().default(''),
+});
+
+router.post(
+  '/customers/:id/collect-payment',
+  requirePermission('orders:write'),
+  validateBody(collectPaymentSchema),
+  async (req, res, next) => {
+    try {
+      const customer = await Customer.findById(req.params.id);
+      if (!customer) throw new AppError('Customer not found', 404, 'CUSTOMER_NOT_FOUND');
+
+      const dueOrders = await Order.find({
+        customerId: customer._id,
+        status: { $ne: 'CANCELLED' },
+        $expr: { $lt: [{ $ifNull: ['$paidAmountPaise', 0] }, '$totalAmountPaise'] },
+      }).sort({ createdAt: 1 });
+
+      if (dueOrders.length === 0) {
+        throw new AppError('No pending Khata due for this customer', 400, 'NO_KHATA_DUE');
+      }
+
+      let remaining = req.body.amountPaise as number;
+      let appliedPaise = 0;
+      const appliedOrders: Array<{ orderNumber: string; appliedPaise: number }> = [];
+
+      for (const order of dueOrders) {
+        if (remaining <= 0) break;
+        const alreadyPaid = order.paidAmountPaise || 0;
+        const orderDue = Math.max(0, order.totalAmountPaise - alreadyPaid);
+        if (orderDue <= 0) continue;
+
+        const apply = Math.min(remaining, orderDue);
+        order.paidAmountPaise = alreadyPaid + apply;
+        order.paymentStatus = order.paidAmountPaise >= order.totalAmountPaise ? 'PAID' : 'PARTIAL';
+        order.paymentMode = req.body.paymentMode;
+        if (req.body.paymentNote) {
+          order.paymentNote = req.body.paymentNote;
+        }
+        await order.save();
+
+        remaining -= apply;
+        appliedPaise += apply;
+        appliedOrders.push({ orderNumber: order.orderNumber, appliedPaise: apply });
+      }
+
+      await recordAuditLog({
+        actor: req.auth!.user,
+        action: 'CUSTOMER_KHATA_PAYMENT',
+        entityType: 'Customer',
+        entityId: customer._id.toString(),
+        metadata: {
+          customerCode: customer.customerCode,
+          companyName: customer.companyName,
+          requestedPaise: req.body.amountPaise,
+          appliedPaise,
+          paymentMode: req.body.paymentMode,
+          paymentNote: req.body.paymentNote,
+          appliedOrders,
+        },
+        ipAddress: req.ip,
+      });
+
+      res.json({
+        success: true,
+        appliedPaise,
+        unappliedPaise: remaining,
+        updatedOrdersCount: appliedOrders.length,
+        appliedOrders,
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
 export default router;

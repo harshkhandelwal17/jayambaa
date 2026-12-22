@@ -378,17 +378,25 @@ export const AdminDashboardPage: React.FC = () => {
                       {c.contactName} · {c.mobile}
                     </p>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     <div className="text-right">
                       <p className="text-xs font-extrabold text-[#C45E08] tabular-nums">
                         {formatINR(c.khataDuePaise)}
                       </p>
-                      <Link
-                        to={`/admin/orders?search=${encodeURIComponent(c.customerCode)}&payment=DUE`}
-                        className="text-[10px] font-bold text-[#287A38] hover:underline"
-                      >
-                        Due Orders
-                      </Link>
+                      <div className="flex items-center justify-end gap-2">
+                        <Link
+                          to={`/admin/customers?khata=due&collect=${c._id}`}
+                          className="text-[10px] font-extrabold text-[#185A2A] hover:underline"
+                        >
+                          Collect ₹
+                        </Link>
+                        <Link
+                          to={`/admin/orders?search=${encodeURIComponent(c.customerCode)}&payment=DUE`}
+                          className="text-[10px] font-bold text-gray-500 hover:underline"
+                        >
+                          Orders
+                        </Link>
+                      </div>
                     </div>
                     <a
                       href={`tel:${c.mobile}`}

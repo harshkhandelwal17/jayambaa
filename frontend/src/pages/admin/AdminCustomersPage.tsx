@@ -40,6 +40,10 @@ export const AdminCustomersPage: React.FC = () => {
   const [pricingProductId, setPricingProductId] = React.useState('');
   const [pricingVariantKey, setPricingVariantKey] = React.useState('');
   const [pricingPaise, setPricingPaise] = React.useState(2400);
+  const [collectCustomer, setCollectCustomer] = React.useState<CustomerRow | null>(null);
+  const [collectAmountPaise, setCollectAmountPaise] = React.useState(0);
+  const [collectMode, setCollectMode] = React.useState<'CASH' | 'UPI' | 'BANK_TRANSFER' | 'CHEQUE'>('CASH');
+  const [collectNote, setCollectNote] = React.useState('');
 
   const emptyForm = {
     contactName: '',
@@ -153,6 +157,38 @@ export const AdminCustomersPage: React.FC = () => {
     },
   });
 
+  const collectPaymentMutation = useMutation({
+    mutationFn: () =>
+      apiFetch<{ appliedPaise: number; updatedOrdersCount: number }>(
+        `/admin/customers/${collectCustomer?._id}/collect-payment`,
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            amountPaise: collectAmountPaise,
+            paymentMode: collectMode,
+            paymentNote: collectNote.trim(),
+          }),
+        }
+      ),
+    onSuccess: (res) => {
+      setCollectCustomer(null);
+      setCollectNote('');
+      setToastMsg(`${formatINR(res.appliedPaise)} jama ho gaya (${res.updatedOrdersCount} order(s) updated)!`);
+      setTimeout(() => setToastMsg(''), 4000);
+      queryClient.invalidateQueries({ queryKey: ['admin-customers'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-orders'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-reports'] });
+    },
+  });
+
+  const openCollectModal = (c: CustomerRow) => {
+    setCollectCustomer(c);
+    setCollectAmountPaise(c.khataDuePaise || 0);
+    setCollectMode('CASH');
+    setCollectNote('');
+  };
+
   const openCreate = () => {
     setEditingCustomer(null);
     setForm(emptyForm);
@@ -183,6 +219,19 @@ export const AdminCustomersPage: React.FC = () => {
   }, [searchParams]);
 
   const allCustomers = data?.customers || [];
+
+  React.useEffect(() => {
+    const collectId = searchParams.get('collect');
+    if (collectId && allCustomers.length > 0) {
+      const target = allCustomers.find((c) => c._id === collectId);
+      if (target && (target.khataDuePaise || 0) > 0) {
+        openCollectModal(target);
+      }
+      const next = new URLSearchParams(searchParams);
+      next.delete('collect');
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchParams, allCustomers]);
   const dueCustomers = allCustomers.filter((c) => (c.khataDuePaise || 0) > 0);
   const totalKhataDue = dueCustomers.reduce((s, c) => s + (c.khataDuePaise || 0), 0);
   const customers = React.useMemo(() => {
@@ -372,6 +421,15 @@ export const AdminCustomersPage: React.FC = () => {
                     </td>
                     <td className="py-3 px-4">
                       <div className="flex items-center justify-end gap-1.5">
+                        {(c.khataDuePaise || 0) > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => openCollectModal(c)}
+                            className="h-8 px-2.5 rounded-lg bg-[#F58220] hover:bg-[#df7214] text-white text-xs font-extrabold inline-flex items-center gap-1"
+                          >
+                            <IndianRupee className="w-3.5 h-3.5" /> Collect ₹
+                          </button>
+                        )}
                         {c.status === 'ACTIVE' && (
                           <button
                             type="button"
@@ -450,6 +508,15 @@ export const AdminCustomersPage: React.FC = () => {
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2 pt-2 border-t border-[#E4E7EC]">
+                  {(c.khataDuePaise || 0) > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => openCollectModal(c)}
+                      className="min-h-[38px] px-3 rounded-lg bg-[#F58220] hover:bg-[#df7214] text-white text-xs font-extrabold inline-flex items-center gap-1"
+                    >
+                      <IndianRupee className="w-3.5 h-3.5" /> Collect ₹
+                    </button>
+                  )}
                   {c.status === 'ACTIVE' && (
                     <button
                       type="button"
@@ -771,6 +838,99 @@ export const AdminCustomersPage: React.FC = () => {
                 className="min-h-[44px] rounded-xl bg-[#287A38] text-white text-sm font-bold disabled:opacity-50"
               >
                 {resetPwdMutation.isPending ? 'Saving...' : 'Reset'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {collectCustomer && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-5 space-y-4">
+            <div>
+              <span className="text-[11px] font-bold text-[#287A38]">{collectCustomer.customerCode}</span>
+              <h2 className="text-lg font-bold text-[#17212B]">Collect Payment (Khata Jama)</h2>
+              <p className="text-xs text-gray-600">{collectCustomer.companyName} · {collectCustomer.contactName}</p>
+            </div>
+
+            <div className="p-3 rounded-xl bg-orange-50 border border-orange-200 flex items-center justify-between">
+              <span className="text-xs font-bold text-[#9A3412]">Total Udhar (Due)</span>
+              <span className="text-base font-extrabold text-[#9A3412] tabular-nums">
+                {formatINR(collectCustomer.khataDuePaise || 0)}
+              </span>
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-xs font-bold text-gray-600">Amount Received (₹)</label>
+                  <button
+                    type="button"
+                    onClick={() => setCollectAmountPaise(collectCustomer.khataDuePaise || 0)}
+                    className="text-[11px] font-bold text-[#287A38] hover:underline"
+                  >
+                    Fill Full Due ({formatINR(collectCustomer.khataDuePaise || 0)})
+                  </button>
+                </div>
+                <RupeeInput
+                  paise={collectAmountPaise}
+                  onChangePaise={setCollectAmountPaise}
+                  className="w-full min-h-[44px] px-3 rounded-xl border border-[#E4E7EC] text-sm font-bold"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="text-xs font-bold text-gray-600 block mb-1">Payment Mode</label>
+                  <select
+                    value={collectMode}
+                    onChange={(e) => setCollectMode(e.target.value as 'CASH' | 'UPI' | 'BANK_TRANSFER' | 'CHEQUE')}
+                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#E4E7EC] text-sm bg-white"
+                  >
+                    <option value="CASH">Cash</option>
+                    <option value="UPI">UPI</option>
+                    <option value="BANK_TRANSFER">Bank Transfer</option>
+                    <option value="CHEQUE">Cheque</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-xs font-bold text-gray-600 block mb-1">Note / UTR</label>
+                  <input
+                    type="text"
+                    value={collectNote}
+                    onChange={(e) => setCollectNote(e.target.value)}
+                    placeholder="Ref / UTR / Receipt..."
+                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#E4E7EC] text-sm"
+                  />
+                </div>
+              </div>
+
+              <p className="text-[11px] text-gray-500">
+                Ye amount automatically sabse purane pending orders me adjust ho jayega.
+              </p>
+            </div>
+
+            {collectPaymentMutation.isError && (
+              <p className="text-xs text-red-600 font-semibold">
+                {(collectPaymentMutation.error as Error).message}
+              </p>
+            )}
+
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setCollectCustomer(null)}
+                className="min-h-[44px] rounded-xl border border-[#E4E7EC] text-sm font-semibold"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={collectAmountPaise <= 0 || collectPaymentMutation.isPending}
+                onClick={() => collectPaymentMutation.mutate()}
+                className="min-h-[44px] rounded-xl bg-[#287A38] hover:bg-[#185A2A] text-white text-sm font-bold disabled:opacity-50"
+              >
+                {collectPaymentMutation.isPending ? 'Saving...' : 'Save Payment (Jama)'}
               </button>
             </div>
           </div>
