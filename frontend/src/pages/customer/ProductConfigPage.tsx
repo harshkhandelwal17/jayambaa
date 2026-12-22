@@ -556,7 +556,72 @@ function ProductConfiguration({ data, editLineId, editItem, lang }: ConfigProps)
         </aside>
 
         <div className="min-w-0 space-y-3">
-          {/* Quantity is deliberately FIRST. Changing a variant never resets it. */}
+          {/* 1. Size & Body Colour first, then Quantity */}
+          <fieldset disabled={pending} className={PANEL}>
+            <Heading>{t.selectCapacity}</Heading>
+            {editLineId && missingVariant && capacityOptions.length > 0 && (
+              <div className="mb-2"><ErrorMessage message={tr(lang, 'The previous size is no longer available. Choose a new size.', 'पिछला साइज़ अब उपलब्ध नहीं है। नया साइज़ चुनें।')} /></div>
+            )}
+            {capacityOptions.length ? (
+              <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
+                {capacityOptions.map(option => {
+                  const v = variants.find(item => capacityKey(item) === capacityKey(option) && item.bodyColour === selectedColour) || option;
+                  const selected = activeCapacityKey === capacityKey(option);
+                  const sizeImage = v.imageUrl || product.images?.byCapacity?.[v.capacity + ' ' + v.unit];
+                  return (
+                    <Choice key={capacityKey(option)} selected={selected} onClick={() => selectCapacity(option)}
+                      className="min-h-[86px] flex-col !gap-1 !px-1.5 !py-1.5 sm:min-h-[104px]">
+                      <span className="flex h-12 w-full items-center justify-center overflow-hidden rounded-md sm:h-16" aria-hidden="true">
+                        {sizeImage ? (
+                          <VisualBottle imageUrl={sizeImage} productName={product.name} slug={product.slug}
+                            categorySlug={product.categoryId?.slug} bodyColour={v.bodyColour}
+                            capColourHex={selectedCapObj?.hex || '#287A38'} capRequired={effectiveCapRequired}
+                            isTwinNeck={product.restrictions?.dualNeck} secondaryCapHex={secondaryCapObj?.hex} />
+                        ) : (
+                          <span className="flex h-full w-full items-center justify-center">
+                            <VisualCapacity capacity={v.capacity} unit={v.unit} selected={false} />
+                          </span>
+                        )}
+                      </span>
+                      <span className="break-words text-center text-xs font-bold sm:text-sm">{v.label}</span>
+                      {v.variation && !v.label.includes(v.variation) && <span className="text-[11px] font-normal">{v.variation}</span>}
+                      {showPrices && typeof v.pricePaise === 'number' && (
+                        <span className="text-[11px] font-bold text-[#287A38] tabular-nums">{formatINR(v.pricePaise)}/pc</span>
+                      )}
+                      {selected && <span className="absolute right-1 top-1 grid h-4 w-4 place-items-center rounded-full border border-white bg-[#287A38] text-white"><Check className="h-3 w-3" aria-hidden="true"/></span>}
+                    </Choice>
+                  );
+                })}
+              </div>
+            ) : <ErrorMessage message={tr(lang, 'No sizes available for this product.', 'इस उत्पाद के लिए कोई साइज़ उपलब्ध नहीं है।')} />}
+            {colourOptions.length > 1 && (
+              <div className="mt-3 border-t border-[#E0E7E1] pt-3">
+                <Heading>{t.bottleBodyColour}</Heading>
+                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
+                  {colourOptions.map(c => {
+                    const v = variants.find(item => capacityKey(item) === activeCapacityKey && item.bodyColour === c);
+                    const active = selectedColour === c;
+                    return (
+                      <Choice key={c} selected={active} onClick={() => { if (v) selectVariant(v); }}
+                        className="min-h-[64px] justify-start !gap-2 !px-1.5 !py-1.5">
+                        <span className="block h-12 w-12 shrink-0 overflow-hidden rounded-md bg-[#F4F6F4]">
+                          <VisualBottle imageUrl={v?.imageUrl || product.images?.byBodyColour?.[c]} productName={product.name}
+                            slug={product.slug} categorySlug={product.categoryId?.slug} bodyColour={c}
+                            capColourHex={selectedCapObj?.hex || '#287A38'} capRequired={effectiveCapRequired}
+                            isTwinNeck={product.restrictions?.dualNeck} secondaryCapHex={secondaryCapObj?.hex}/>
+                        </span>
+                        <span className="min-w-0 break-words text-xs sm:text-sm">{lang === 'hi' ? COLOUR_HI[c] || c : c}</span>
+                        {active && <span className="absolute right-1 top-1 grid h-4 w-4 place-items-center rounded-full border border-white bg-[#287A38] text-white"><Check className="h-3 w-3" aria-hidden="true"/></span>}
+                      </Choice>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+            {unitPrice !== undefined && <p className="mt-2 text-xs font-semibold text-[#287A38]">{formatINR(unitPrice)} / {tr(lang, 'pc', 'पीस')}</p>}
+          </fieldset>
+
+          {/* 2. Quantity */}
           <fieldset disabled={pending} className={`${PANEL} space-y-3 border-[#BCD9C2]`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-base font-bold text-[#17251C] sm:text-lg">{qtyLabel}</h2>
@@ -624,70 +689,6 @@ function ProductConfiguration({ data, editLineId, editItem, lang }: ConfigProps)
                 </div>
               </div>
             )}
-          </fieldset>
-
-          <fieldset disabled={pending} className={PANEL}>
-            <Heading>{t.selectCapacity}</Heading>
-            {editLineId && missingVariant && capacityOptions.length > 0 && (
-              <div className="mb-2"><ErrorMessage message={tr(lang, 'The previous size is no longer available. Choose a new size.', 'पिछला साइज़ अब उपलब्ध नहीं है। नया साइज़ चुनें।')} /></div>
-            )}
-            {capacityOptions.length ? (
-              <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
-                {capacityOptions.map(option => {
-                  const v = variants.find(item => capacityKey(item) === capacityKey(option) && item.bodyColour === selectedColour) || option;
-                  const selected = activeCapacityKey === capacityKey(option);
-                  const sizeImage = v.imageUrl || product.images?.byCapacity?.[v.capacity + ' ' + v.unit];
-                  return (
-                    <Choice key={capacityKey(option)} selected={selected} onClick={() => selectCapacity(option)}
-                      className="min-h-[86px] flex-col !gap-1 !px-1.5 !py-1.5 sm:min-h-[104px]">
-                      <span className="flex h-12 w-full items-center justify-center overflow-hidden rounded-md sm:h-16" aria-hidden="true">
-                        {sizeImage ? (
-                          <VisualBottle imageUrl={sizeImage} productName={product.name} slug={product.slug}
-                            categorySlug={product.categoryId?.slug} bodyColour={v.bodyColour}
-                            capColourHex={selectedCapObj?.hex || '#287A38'} capRequired={effectiveCapRequired}
-                            isTwinNeck={product.restrictions?.dualNeck} secondaryCapHex={secondaryCapObj?.hex} />
-                        ) : (
-                          <span className="flex h-full w-full items-center justify-center">
-                            <VisualCapacity capacity={v.capacity} unit={v.unit} selected={false} />
-                          </span>
-                        )}
-                      </span>
-                      <span className="break-words text-center text-xs font-bold sm:text-sm">{v.label}</span>
-                      {v.variation && !v.label.includes(v.variation) && <span className="text-[11px] font-normal">{v.variation}</span>}
-                      {showPrices && typeof v.pricePaise === 'number' && (
-                        <span className="text-[11px] font-bold text-[#287A38] tabular-nums">{formatINR(v.pricePaise)}/pc</span>
-                      )}
-                      {selected && <span className="absolute right-1 top-1 grid h-4 w-4 place-items-center rounded-full border border-white bg-[#287A38] text-white"><Check className="h-3 w-3" aria-hidden="true"/></span>}
-                    </Choice>
-                  );
-                })}
-              </div>
-            ) : <ErrorMessage message={tr(lang, 'No sizes available for this product.', 'इस उत्पाद के लिए कोई साइज़ उपलब्ध नहीं है।')} />}
-            {colourOptions.length > 1 && (
-              <div className="mt-3 border-t border-[#E0E7E1] pt-3">
-                <Heading>{t.bottleBodyColour}</Heading>
-                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-                  {colourOptions.map(c => {
-                    const v = variants.find(item => capacityKey(item) === activeCapacityKey && item.bodyColour === c);
-                    const active = selectedColour === c;
-                    return (
-                      <Choice key={c} selected={active} onClick={() => { if (v) selectVariant(v); }}
-                        className="min-h-[64px] justify-start !gap-2 !px-1.5 !py-1.5">
-                        <span className="block h-12 w-12 shrink-0 overflow-hidden rounded-md bg-[#F4F6F4]">
-                          <VisualBottle imageUrl={v?.imageUrl || product.images?.byBodyColour?.[c]} productName={product.name}
-                            slug={product.slug} categorySlug={product.categoryId?.slug} bodyColour={c}
-                            capColourHex={selectedCapObj?.hex || '#287A38'} capRequired={effectiveCapRequired}
-                            isTwinNeck={product.restrictions?.dualNeck} secondaryCapHex={secondaryCapObj?.hex}/>
-                        </span>
-                        <span className="min-w-0 break-words text-xs sm:text-sm">{lang === 'hi' ? COLOUR_HI[c] || c : c}</span>
-                        {active && <span className="absolute right-1 top-1 grid h-4 w-4 place-items-center rounded-full border border-white bg-[#287A38] text-white"><Check className="h-3 w-3" aria-hidden="true"/></span>}
-                      </Choice>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-            {unitPrice !== undefined && <p className="mt-2 text-xs font-semibold text-[#287A38]">{formatINR(unitPrice)} / {tr(lang, 'pc', 'पीस')}</p>}
           </fieldset>
 
           <fieldset disabled={pending} className={`${PANEL} space-y-3`}>
