@@ -25,6 +25,8 @@ export interface ISettings extends Document {
   sessionLifetimeDays: number;
   whatsappNotificationsEnabled: boolean;
   whatsappTemplates: Record<string, string>;
+  vapidPublicKey?: string;
+  vapidPrivateKey?: string;
 }
 
 const settingsSchema = new Schema<ISettings>(
@@ -57,6 +59,8 @@ const settingsSchema = new Schema<ISettings>(
     sessionLifetimeDays: { type: Number, default: 90 },
     whatsappNotificationsEnabled: { type: Boolean, default: false },
     whatsappTemplates: { type: Schema.Types.Mixed, default: {} },
+    vapidPublicKey: { type: String, default: '' },
+    vapidPrivateKey: { type: String, default: '' },
   },
   { timestamps: true }
 );

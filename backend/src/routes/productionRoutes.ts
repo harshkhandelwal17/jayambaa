@@ -204,6 +204,17 @@ router.patch('/jobs/:id/progress', validateBody(progressSchema), async (req, res
           orderId: order._id,
           orderNumber: order.orderNumber,
         });
+
+        await createNotification({
+          targetRole: 'CUSTOMER',
+          customerId: order.customerId,
+          type: 'PRODUCTION_COMPLETED',
+          title: `Order ${order.orderNumber} Ready`,
+          message: `Your order (${order.totalQuantityPieces} pcs) is manufactured and ready for dispatch.`,
+          orderId: order._id,
+          orderNumber: order.orderNumber,
+          whatsappTargetPhone: order.customerSnapshot.mobile,
+        });
       }
     }
 

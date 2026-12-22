@@ -180,6 +180,16 @@ router.patch('/jobs/:id/progress', (0, errorAndValidation_1.validateBody)(progre
                     orderId: order._id,
                     orderNumber: order.orderNumber,
                 });
+                await (0, notificationService_1.createNotification)({
+                    targetRole: 'CUSTOMER',
+                    customerId: order.customerId,
+                    type: 'PRODUCTION_COMPLETED',
+                    title: `Order ${order.orderNumber} Ready`,
+                    message: `Your order (${order.totalQuantityPieces} pcs) is manufactured and ready for dispatch.`,
+                    orderId: order._id,
+                    orderNumber: order.orderNumber,
+                    whatsappTargetPhone: order.customerSnapshot.mobile,
+                });
             }
         }
         await (0, auditService_1.recordAuditLog)({

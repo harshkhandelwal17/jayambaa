@@ -523,9 +523,11 @@ router.post('/orders/:id/status', (0, auth_1.requirePermission)('orders:write'),
         }
         order.status = nextStatus;
         order.version += 1;
-        if (nextStatus === 'CONFIRMED') {
-            order.confirmedAt = new Date();
-            order.confirmedBy = req.auth.user._id;
+        if (nextStatus === 'CONFIRMED' || (req.body.confirmAndRelease && nextStatus === 'RELEASED_TO_PRODUCTION')) {
+            if (!order.confirmedAt) {
+                order.confirmedAt = new Date();
+                order.confirmedBy = req.auth.user._id;
+            }
             await (0, notificationService_1.createNotification)({
                 targetRole: 'CUSTOMER',
                 customerId: order.customerId,
@@ -591,6 +593,16 @@ router.post('/orders/:id/status', (0, auth_1.requirePermission)('orders:write'),
         }
         if (nextStatus === 'COMPLETED') {
             order.completedAt = new Date();
+            await (0, notificationService_1.createNotification)({
+                targetRole: 'CUSTOMER',
+                customerId: order.customerId,
+                type: 'PRODUCTION_COMPLETED',
+                title: `Order ${order.orderNumber} Completed`,
+                message: `Your order (${order.totalQuantityPieces} pcs) has been completed by Amba Plastolite.`,
+                orderId: order._id,
+                orderNumber: order.orderNumber,
+                whatsappTargetPhone: order.customerSnapshot.mobile,
+            });
         }
         if (nextStatus === 'CANCELLED') {
             order.cancelledAt = new Date();

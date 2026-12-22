@@ -15,6 +15,7 @@ import orderRoutes from './routes/orderRoutes';
 import templateRoutes from './routes/templateRoutes';
 import adminRoutes from './routes/adminRoutes';
 import productionRoutes from './routes/productionRoutes';
+import notificationRoutes from './routes/notificationRoutes';
 import openApiSpec from './routes/openApiSpec';
 
 export function createApp() {
@@ -113,6 +114,7 @@ export function createApp() {
   app.use('/api/v1/templates', templateRoutes);
   app.use('/api/v1/admin', adminRoutes);
   app.use('/api/v1/production', productionRoutes);
+  app.use('/api/v1/notifications', notificationRoutes);
   app.use('/api/v1', openApiSpec);
 
   app.use(errorHandler);

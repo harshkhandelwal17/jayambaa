@@ -21,6 +21,7 @@ const orderRoutes_1 = __importDefault(require("./routes/orderRoutes"));
 const templateRoutes_1 = __importDefault(require("./routes/templateRoutes"));
 const adminRoutes_1 = __importDefault(require("./routes/adminRoutes"));
 const productionRoutes_1 = __importDefault(require("./routes/productionRoutes"));
+const notificationRoutes_1 = __importDefault(require("./routes/notificationRoutes"));
 const openApiSpec_1 = __importDefault(require("./routes/openApiSpec"));
 function createApp() {
     const app = (0, express_1.default)();
@@ -107,6 +108,7 @@ function createApp() {
     app.use('/api/v1/templates', templateRoutes_1.default);
     app.use('/api/v1/admin', adminRoutes_1.default);
     app.use('/api/v1/production', productionRoutes_1.default);
+    app.use('/api/v1/notifications', notificationRoutes_1.default);
     app.use('/api/v1', openApiSpec_1.default);
     app.use(errorAndValidation_1.errorHandler);
     return app;

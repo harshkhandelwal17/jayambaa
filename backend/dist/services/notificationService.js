@@ -1,10 +1,83 @@
 "use strict";
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.getOrCreateVapidKeys = getOrCreateVapidKeys;
 exports.createNotification = createNotification;
 exports.buildManualWhatsAppLink = buildManualWhatsAppLink;
+const web_push_1 = __importDefault(require("web-push"));
 const Notification_1 = require("../models/Notification");
+const PushSubscription_1 = require("../models/PushSubscription");
 const Settings_1 = require("../models/Settings");
 const env_1 = require("../config/env");
+let cachedVapid = null;
+async function getOrCreateVapidKeys() {
+    if (cachedVapid)
+        return cachedVapid;
+    let settings = await Settings_1.Settings.findOne({ key: 'GLOBAL' });
+    if (!settings) {
+        settings = await Settings_1.Settings.create({ key: 'GLOBAL' });
+    }
+    if (settings.vapidPublicKey && settings.vapidPrivateKey) {
+        cachedVapid = { publicKey: settings.vapidPublicKey, privateKey: settings.vapidPrivateKey };
+        return cachedVapid;
+    }
+    const keys = web_push_1.default.generateVAPIDKeys();
+    settings.vapidPublicKey = keys.publicKey;
+    settings.vapidPrivateKey = keys.privateKey;
+    await settings.save();
+    cachedVapid = keys;
+    return keys;
+}
+async function dispatchWebPush(params) {
+    if (env_1.env.NODE_ENV === 'test')
+        return;
+    try {
+        const filter = { role: params.targetRole };
+        if (params.targetRole === 'CUSTOMER' && params.customerId) {
+            filter.customerId = params.customerId;
+        }
+        const subs = await PushSubscription_1.PushSubscription.find(filter).lean();
+        if (!subs.length)
+            return;
+        const vapid = await getOrCreateVapidKeys();
+        web_push_1.default.setVapidDetails('mailto:ambaplasto@gmail.com', vapid.publicKey, vapid.privateKey);
+        const targetUrl = params.targetRole === 'ADMIN'
+            ? params.orderId
+                ? `/admin/orders/${params.orderId.toString()}`
+                : '/admin/orders'
+            : params.targetRole === 'PRODUCTION'
+                ? '/production/orders'
+                : params.orderId
+                    ? `/orders/${params.orderId.toString()}`
+                    : '/orders';
+        const payload = JSON.stringify({
+            title: params.title,
+            body: params.message,
+            url: targetUrl,
+            orderNumber: params.orderNumber,
+            type: params.type,
+        });
+        await Promise.all(subs.map(async (sub) => {
+            try {
+                await web_push_1.default.sendNotification({
+                    endpoint: sub.endpoint,
+                    keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth },
+                }, payload);
+            }
+            catch (err) {
+                const status = err?.statusCode;
+                if (status === 404 || status === 410) {
+                    await PushSubscription_1.PushSubscription.deleteOne({ _id: sub._id }).catch(() => undefined);
+                }
+            }
+        }));
+    }
+    catch (err) {
+        console.warn('[WebPush Skipped]', err.message);
+    }
+}
 async function createNotification(params) {
     await Notification_1.Notification.create({
         targetRole: params.targetRole,
@@ -15,6 +88,8 @@ async function createNotification(params) {
         orderId: params.orderId,
         orderNumber: params.orderNumber,
     });
+    // Non-blocking background OS Web Push
+    void dispatchWebPush(params);
     // Non-blocking optional WhatsApp dispatch
     if (env_1.env.WHATSAPP_ENABLED && env_1.env.WHATSAPP_API_URL && env_1.env.WHATSAPP_ACCESS_TOKEN && params.whatsappTargetPhone) {
         try {

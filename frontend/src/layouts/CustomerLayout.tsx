@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from
 import { Search, ShoppingBag, User, Globe, LayoutGrid, ClipboardList, X, Phone } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { AppLogo } from '../components/AppLogo';
+import { NotificationBell } from '../components/NotificationBell';
 import { apiFetch } from '../lib/api';
 import { useAppStore } from '../store/useAppStore';
 import { translations } from '../i18n/translations';
@@ -98,6 +99,8 @@ export const CustomerLayout: React.FC = () => {
               <ClipboardList className="w-4 h-4 text-[#287A38]" />
               <span>{t.ordersNav}</span>
             </Link>
+
+            <NotificationBell role="CUSTOMER" />
 
             <a
               href="tel:+919826068066"

@@ -64,6 +64,8 @@ const settingsSchema = new mongoose_1.Schema({
     sessionLifetimeDays: { type: Number, default: 90 },
     whatsappNotificationsEnabled: { type: Boolean, default: false },
     whatsappTemplates: { type: mongoose_1.Schema.Types.Mixed, default: {} },
+    vapidPublicKey: { type: String, default: '' },
+    vapidPrivateKey: { type: String, default: '' },
 }, { timestamps: true });
 exports.Settings = mongoose_1.default.model('Settings', settingsSchema);
 //# sourceMappingURL=Settings.js.map

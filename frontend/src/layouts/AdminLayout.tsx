@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AppLogo } from '../components/AppLogo';
+import { NotificationBell } from '../components/NotificationBell';
 import { apiFetch } from '../lib/api';
 import { useAppStore } from '../store/useAppStore';
 
@@ -173,19 +174,7 @@ export const AdminLayout: React.FC = () => {
           </form>
 
           <div className="flex items-center gap-2.5 relative">
-            <button
-              type="button"
-              onClick={() => setNotifOpen((prev) => !prev)}
-              aria-label="Notifications"
-              className="relative w-10 h-10 rounded-xl border border-[#E4E7EC] hover:bg-gray-50 flex items-center justify-center"
-            >
-              <Bell className="w-4 h-4 text-[#17212B]" />
-              {unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#F58220] text-white text-[10px] font-extrabold flex items-center justify-center tabular-nums">
-                  {unreadCount > 9 ? '9+' : unreadCount}
-                </span>
-              )}
-            </button>
+            <NotificationBell role="ADMIN" />
 
             <Link
               to="/admin/orders/new"
@@ -193,45 +182,6 @@ export const AdminLayout: React.FC = () => {
             >
               <PhoneCall className="w-3.5 h-3.5" /> + New Phone Order
             </Link>
-
-            {notifOpen && (
-              <div className="absolute right-0 top-12 w-80 bg-white border border-[#E4E7EC] rounded-2xl shadow-lg z-50 overflow-hidden">
-                <div className="px-3.5 py-2.5 border-b border-[#E4E7EC] flex items-center justify-between">
-                  <span className="text-xs font-bold text-[#17212B]">Alerts ({unreadCount} unread)</span>
-                  {unreadCount > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => markReadMutation.mutate()}
-                      className="text-[11px] font-bold text-[#287A38] inline-flex items-center gap-1"
-                    >
-                      <CheckCheck className="w-3.5 h-3.5" /> Mark Read
-                    </button>
-                  )}
-                </div>
-                <div className="max-h-72 overflow-y-auto divide-y divide-[#E4E7EC]">
-                  {notifications.length === 0 ? (
-                    <p className="p-4 text-xs text-gray-500 text-center">No notifications yet.</p>
-                  ) : (
-                    notifications.slice(0, 12).map((n) => (
-                      <button
-                        key={n._id}
-                        type="button"
-                        onClick={() => {
-                          setNotifOpen(false);
-                          if (n.orderId) navigate(`/admin/orders/${n.orderId}`);
-                        }}
-                        className={`w-full text-left px-3.5 py-2.5 hover:bg-gray-50 space-y-0.5 ${
-                          !n.isRead ? 'bg-orange-50/50' : ''
-                        }`}
-                      >
-                        <p className="text-xs font-bold text-[#17212B] truncate">{n.title}</p>
-                        <p className="text-[11px] text-gray-600 line-clamp-2">{n.message}</p>
-                      </button>
-                    ))
-                  )}
-                </div>
-              </div>
-            )}
           </div>
         </header>
 
@@ -241,19 +191,7 @@ export const AdminLayout: React.FC = () => {
             <AppLogo compact />
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => setNotifOpen((prev) => !prev)}
-              aria-label="Mobile alerts"
-              className="relative w-10 h-10 rounded-xl border border-[#E4E7EC] flex items-center justify-center"
-            >
-              <Bell className="w-4 h-4 text-[#17212B]" />
-              {unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-[#F58220] text-white text-[9px] font-extrabold flex items-center justify-center">
-                  {unreadCount}
-                </span>
-              )}
-            </button>
+            <NotificationBell role="ADMIN" />
             <Link
               to="/admin/orders/new"
               className="min-h-[40px] px-3 rounded-xl bg-[#F58220] text-white text-xs font-bold inline-flex items-center gap-1"
