@@ -7,21 +7,22 @@ exports.env = void 0;
 const dotenv_1 = __importDefault(require("dotenv"));
 const zod_1 = require("zod");
 dotenv_1.default.config();
+const emptyToUndefined = (schema) => zod_1.z.preprocess((val) => (typeof val === 'string' && val.trim() === '' ? undefined : val), schema);
 const envSchema = zod_1.z.object({
-    NODE_ENV: zod_1.z.enum(['development', 'staging', 'production', 'test']).default('development'),
-    PORT: zod_1.z.coerce.number().default(5002),
-    APP_ORIGIN: zod_1.z.string().default('http://localhost:5173,http://127.0.0.1:5173'),
+    NODE_ENV: emptyToUndefined(zod_1.z.enum(['development', 'staging', 'production', 'test']).default('development')),
+    PORT: emptyToUndefined(zod_1.z.coerce.number().default(5002)),
+    APP_ORIGIN: emptyToUndefined(zod_1.z.string().default('http://localhost:5173,http://127.0.0.1:5173')),
     COOKIE_DOMAIN: zod_1.z.string().optional().default(''),
-    MONGODB_URI: zod_1.z.string().default('mongodb://127.0.0.1:27017/amba_plastolite'),
-    JWT_ACCESS_SECRET: zod_1.z.string().min(16).default('dev_access_secret_amba_plastolite_2026'),
-    JWT_REFRESH_SECRET: zod_1.z.string().min(16).default('dev_refresh_secret_amba_plastolite_2026'),
-    ACCESS_TOKEN_TTL: zod_1.z.string().default('15m'),
-    REFRESH_TOKEN_TTL_DAYS: zod_1.z.coerce.number().min(1).max(365).default(90),
+    MONGODB_URI: emptyToUndefined(zod_1.z.string().default('mongodb://127.0.0.1:27017/amba_plastolite')),
+    JWT_ACCESS_SECRET: emptyToUndefined(zod_1.z.string().min(16).default('dev_access_secret_amba_plastolite_2026')),
+    JWT_REFRESH_SECRET: emptyToUndefined(zod_1.z.string().min(16).default('dev_refresh_secret_amba_plastolite_2026')),
+    ACCESS_TOKEN_TTL: emptyToUndefined(zod_1.z.string().default('15m')),
+    REFRESH_TOKEN_TTL_DAYS: emptyToUndefined(zod_1.z.coerce.number().min(1).max(365).default(90)),
     COOKIE_SECURE: zod_1.z
         .string()
         .optional()
         .transform((v) => v === 'true'),
-    MEDIA_PROVIDER: zod_1.z.enum(['cloudinary', 's3', 'local']).default('local'),
+    MEDIA_PROVIDER: emptyToUndefined(zod_1.z.enum(['cloudinary', 's3', 'local']).default('local')),
     CLOUDINARY_CLOUD_NAME: zod_1.z.string().optional().default(''),
     CLOUDINARY_API_KEY: zod_1.z.string().optional().default(''),
     CLOUDINARY_API_SECRET: zod_1.z.string().optional().default(''),
