@@ -21,6 +21,7 @@ interface DraftLine {
   capColourName?: string;
   capColourHex?: string;
   secondaryCapColourName?: string;
+  capSplit?: Array<{ capColourName: string; capColourHex?: string; quantity: number }>;
   accessories: Array<{ code: string; label: string; quantity: number; unitPricePaise?: number; lineTotalPaise?: number }>;
   quantityPieces: number;
   packCount: number;
@@ -255,18 +256,36 @@ export const OrderReviewPage: React.FC = () => {
                       <span className="font-semibold text-[#185A2A]">{item.capacityLabel}</span>
                       <span>· Body: {item.bodyColour} ·</span>
                       {item.capRequired ? (
-                        <span className="inline-flex items-center gap-1">
-                          {item.capColourHex && (
-                            <span
-                              className="w-2.5 h-2.5 rounded-full border border-gray-300"
-                              style={{ backgroundColor: item.capColourHex }}
-                            />
-                          )}
-                          Cap: {item.capColourName || 'Standard'}
-                          {item.secondaryCapColourName ? ` / ${item.secondaryCapColourName}` : ''}
-                        </span>
+                        item.capSplit && item.capSplit.length > 1 ? (
+                          <span className="inline-flex flex-wrap items-center gap-1.5">
+                            {item.capSplit.map((cs, idx) => (
+                              <span key={idx} className="inline-flex items-center gap-1">
+                                {cs.capColourHex && (
+                                  <span
+                                    className="w-2.5 h-2.5 rounded-full border border-gray-300"
+                                    style={{ backgroundColor: cs.capColourHex }}
+                                  />
+                                )}
+                                <span>
+                                  {cs.capColourName} ({cs.quantity})
+                                </span>
+                              </span>
+                            ))}
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1">
+                            {item.capColourHex && (
+                              <span
+                                className="w-2.5 h-2.5 rounded-full border border-gray-300"
+                                style={{ backgroundColor: item.capColourHex }}
+                              />
+                            )}
+                            {lang === 'hi' ? 'ढक्कन' : 'Cap'}: {item.capColourName || 'Standard'}
+                            {item.secondaryCapColourName ? ` / ${item.secondaryCapColourName}` : ''}
+                          </span>
+                        )
                       ) : (
-                        <span>Without Cap</span>
+                        <span>{t.withoutCap}</span>
                       )}
                     </p>
                   </div>
@@ -316,21 +335,21 @@ export const OrderReviewPage: React.FC = () => {
                     onClick={() => navigate(`/products/${item.productSlug}?editLineId=${item.lineId}`)}
                     className="min-h-[38px] px-3 rounded-lg border border-[#E4E7EC] text-xs font-semibold flex items-center gap-1 hover:bg-gray-50"
                   >
-                    <Edit3 className="w-3.5 h-3.5" /> Edit
+                    <Edit3 className="w-3.5 h-3.5" /> {lang === 'hi' ? 'बदलें' : 'Edit'}
                   </button>
                   <button
                     type="button"
                     onClick={() => duplicateMutation.mutate(item.lineId)}
                     className="min-h-[38px] px-3 rounded-lg border border-[#E4E7EC] text-xs font-semibold flex items-center gap-1 hover:bg-gray-50"
                   >
-                    <Copy className="w-3.5 h-3.5" /> Duplicate
+                    <Copy className="w-3.5 h-3.5" /> {lang === 'hi' ? 'कॉपी' : 'Duplicate'}
                   </button>
                   <button
                     type="button"
                     onClick={() => removeMutation.mutate(item.lineId)}
                     className="min-h-[38px] px-3 rounded-lg border border-red-200 text-red-700 text-xs font-semibold flex items-center gap-1 hover:bg-red-50"
                   >
-                    <Trash2 className="w-3.5 h-3.5" /> Remove
+                    <Trash2 className="w-3.5 h-3.5" /> {lang === 'hi' ? 'हटाएं' : 'Remove'}
                   </button>
                 </div>
               </div>

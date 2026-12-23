@@ -51,6 +51,7 @@ export const OrderDetailPage: React.FC = () => {
             capColourName?: string;
             capColourHex?: string;
             secondaryCapColourName?: string;
+            capSplit?: Array<{ capColourName: string; capColourHex?: string; quantity: number }>;
             accessories: Array<{ label: string; quantity: number }>;
             quantityPieces: number;
             unitPricePaise?: number;
@@ -180,16 +181,34 @@ export const OrderDetailPage: React.FC = () => {
                   <span className="font-semibold text-[#185A2A]">{item.capacityLabel}</span>
                   <span>· {item.bodyColour} ·</span>
                   {item.capRequired ? (
-                    <span className="inline-flex items-center gap-1">
-                      {item.capColourHex && (
-                        <span
-                          className="w-2.5 h-2.5 rounded-full border border-black/20"
-                          style={{ backgroundColor: item.capColourHex }}
-                        />
-                      )}
-                      Cap: {item.capColourName || 'Standard'}
-                      {item.secondaryCapColourName ? ` / 2nd: ${item.secondaryCapColourName}` : ''}
-                    </span>
+                    item.capSplit && item.capSplit.length > 1 ? (
+                      <span className="inline-flex flex-wrap items-center gap-1.5">
+                        {item.capSplit.map((cs, idx) => (
+                          <span key={idx} className="inline-flex items-center gap-1">
+                            {cs.capColourHex && (
+                              <span
+                                className="w-2.5 h-2.5 rounded-full border border-black/20"
+                                style={{ backgroundColor: cs.capColourHex }}
+                              />
+                            )}
+                            <span>
+                              {cs.capColourName} ({cs.quantity})
+                            </span>
+                          </span>
+                        ))}
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1">
+                        {item.capColourHex && (
+                          <span
+                            className="w-2.5 h-2.5 rounded-full border border-black/20"
+                            style={{ backgroundColor: item.capColourHex }}
+                          />
+                        )}
+                        Cap: {item.capColourName || 'Standard'}
+                        {item.secondaryCapColourName ? ` / 2nd: ${item.secondaryCapColourName}` : ''}
+                      </span>
+                    )
                   ) : (
                     <span>Without Cap</span>
                   )}

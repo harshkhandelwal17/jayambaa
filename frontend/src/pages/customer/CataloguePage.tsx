@@ -188,9 +188,9 @@ const ProductCard = React.memo(function ProductCard({
       onMouseEnter={() => onPrefetch(product.slug)}
       onFocus={() => onPrefetch(product.slug)}
       onTouchStart={() => onPrefetch(product.slug)}
-      className={`group flex min-w-0 flex-col overflow-hidden rounded-xl border border-[#E0E7E1] bg-white p-1.5 transition-colors hover:border-[#287A38] sm:p-2.5 ${FOCUS}`}
+      className={`group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[#E4E7EC] bg-white p-2 transition-all hover:border-[#287A38] hover:shadow-sm sm:p-2.5 ${FOCUS}`}
     >
-      <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-[#F5F7F4] sm:aspect-[5/4]">
+      <div className="relative aspect-square overflow-hidden rounded-xl bg-[#F7F8FA] sm:aspect-[5/4]">
         <BottlePreview
           imageUrl={product.images?.main}
           productName={product.name}
@@ -272,13 +272,13 @@ function CategoryTile({ slug, label, fullLabel, active, onSelect }: {
   return (
     <button type="button" aria-pressed={active} aria-label={label === fullLabel ? label : label + " — " + fullLabel} title={fullLabel}
       onClick={onSelect}
-      className={`flex min-h-[46px] min-w-0 items-center gap-1.5 rounded-lg border px-1.5 py-1.5 text-left transition-colors sm:min-h-[48px] sm:gap-2 sm:px-3 ${FOCUS} ${active ? 'border-[#287A38] bg-[#E6F3E8] text-[#185A2A]' : 'border-[#E0E7E1] bg-white text-[#27392D] hover:border-[#88B792] hover:bg-[#F7FAF7]'}`}>
-      <span className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden sm:h-7 sm:w-7" aria-hidden="true">
+      className={`inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-left transition-colors ${FOCUS} ${active ? 'border-[#287A38] bg-[#287A38] text-white shadow-xs' : 'border-[#E4E7EC] bg-white text-[#17251C] hover:border-[#287A38]'}`}>
+      <span className="flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden" aria-hidden="true">
         {slug === 'all'
-          ? <Grid3X3 className="h-5 w-5" />
-          : <CategoryGraphic slug={slug} active={false} />}
+          ? <Grid3X3 className="h-4 w-4" />
+          : <CategoryGraphic slug={slug} active={active} />}
       </span>
-      <span className="min-w-0 break-words text-[11px] font-semibold leading-tight min-[380px]:text-xs sm:text-sm">{label}</span>
+      <span className="whitespace-nowrap text-xs font-bold sm:text-sm">{label}</span>
     </button>
   );
 }
@@ -514,16 +514,15 @@ export const CataloguePage: React.FC = () => {
         </section>
       )}
 
-      {/* All categories fit in two compact rows on typical mobile screens.
-          No duplicate product previews are rendered inside category controls. */}
+      {/* Compact single-row horizontally scrollable category pills */}
       <section aria-label={tr(lang, 'Categories', 'श्रेणियां')}>
         {categoriesQuery.isError && (
           <div className="mb-2"><ErrorPanel lang={lang} message={tr(lang, 'Categories could not be loaded.', 'श्रेणियां लोड नहीं हुईं।')} retry={() => void categoriesQuery.refetch()} /></div>
         )}
-        <div className="grid grid-cols-2 gap-1.5 min-[360px]:grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 sm:gap-2">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1">
           <CategoryTile slug="all" label={t.allProducts} fullLabel={t.allProducts} active={selectedCategory === 'all'} onSelect={() => selectCategory('all')} />
           {categoriesQuery.isLoading && Array.from({ length: 5 }, (_, i) => (
-            <div key={i} aria-hidden="true" className="h-[46px] animate-pulse rounded-lg bg-[#E8EEE9] motion-reduce:animate-none sm:h-12" />
+            <div key={i} aria-hidden="true" className="h-[42px] w-28 shrink-0 animate-pulse rounded-full bg-[#E8EEE9] motion-reduce:animate-none" />
           ))}
           {categories.map(c => (
             <CategoryTile key={c._id} slug={c.slug} label={categoryLabel(c, lang)}
