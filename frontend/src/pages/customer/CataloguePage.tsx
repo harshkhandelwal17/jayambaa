@@ -312,12 +312,12 @@ export const CataloguePage: React.FC = () => {
   const categoriesQuery = useQuery({
     queryKey: ['categories'],
     queryFn: () => apiFetch<{ categories: CategoryItem[] }>('/catalogue/categories'),
-    staleTime: 5 * 60 * 1000,
+    staleTime: 60 * 1000,
   });
   const productsQuery = useQuery({
     queryKey: ['products-all'],
     queryFn: () => apiFetch<{ products: ProductCardItem[]; pricingPolicy?: { showPrices: boolean } }>('/catalogue/products'),
-    staleTime: 5 * 60 * 1000,
+    staleTime: 30 * 1000,
   });
   const ordersQuery = useQuery({
     queryKey: ['customer-orders'],

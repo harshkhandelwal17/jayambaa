@@ -7,6 +7,7 @@ import { CapType } from '../models/CapType';
 import { Accessory } from '../models/Accessory';
 import { CustomerPricing } from '../models/CustomerPricing';
 import { Settings } from '../models/Settings';
+import { MediaAsset } from '../models/MediaAsset';
 import { authenticate } from '../middleware/auth';
 import { validateBody } from '../middleware/errorAndValidation';
 import {
@@ -40,6 +41,24 @@ router.get('/public-config', async (_req, res, next) => {
         },
       },
     });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/media/:id', async (req, res, next) => {
+  try {
+    const asset = await MediaAsset.findById(req.params.id).select('+data mimeType').lean();
+    if (!asset || !asset.data) {
+      res.status(404).end();
+      return;
+    }
+    const buf = Buffer.isBuffer(asset.data)
+      ? asset.data
+      : Buffer.from((asset.data as { buffer?: Buffer })?.buffer || (asset.data as unknown as Uint8Array));
+    res.setHeader('Content-Type', asset.mimeType || 'image/jpeg');
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    res.send(buf);
   } catch (err) {
     next(err);
   }

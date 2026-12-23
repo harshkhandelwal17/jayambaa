@@ -63,13 +63,14 @@ const queryClient = new QueryClient({
   },
 });
 
-// Hydrate catalogue cache from sessionStorage on reload so products appear in 0ms
+// Hydrate catalogue cache from sessionStorage on reload so products appear in 0ms,
+// but mark updatedAt: 0 so React Query immediately refreshes from the server in the background.
 try {
   const cached = sessionStorage.getItem('apl_cat_cache');
   if (cached) {
     const parsed = JSON.parse(cached) as { categories?: unknown; products?: unknown };
-    if (parsed.categories) queryClient.setQueryData(['categories'], parsed.categories);
-    if (parsed.products) queryClient.setQueryData(['products-all'], parsed.products);
+    if (parsed.categories) queryClient.setQueryData(['categories'], parsed.categories, { updatedAt: 0 });
+    if (parsed.products) queryClient.setQueryData(['products-all'], parsed.products, { updatedAt: 0 });
   }
 } catch {}
 

@@ -966,7 +966,7 @@ export const ProductConfigPage: React.FC = () => {
     queryKey: ['product', slug],
     queryFn: () => apiFetch<DetailResponse>('/catalogue/products/' + slug),
     enabled: Boolean(slug),
-    staleTime: 3 * 60 * 1000,
+    staleTime: 30 * 1000,
     placeholderData: () => {
       const cached = queryClient.getQueryData<{ products: ProductDetail[] }>(['products-all']);
       const matched = cached?.products?.find((p: ProductDetail) => p.slug === slug);

@@ -202,6 +202,9 @@ export const AdminProductsPage: React.FC = () => {
   });
 
   const invalidateAllProductCaches = () => {
+    try {
+      sessionStorage.removeItem('apl_cat_cache');
+    } catch {}
     queryClient.invalidateQueries({ queryKey: ['admin-products'] });
     queryClient.invalidateQueries({ queryKey: ['admin-products-all'] });
     queryClient.invalidateQueries({ queryKey: ['admin-products-for-pricing'] });

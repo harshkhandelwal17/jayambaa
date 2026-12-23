@@ -1,14 +1,41 @@
 "use strict";
-var __importDefault = (this && this.__importDefault) || function (mod) {
-    return (mod && mod.__esModule) ? mod : { "default": mod };
-};
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || (function () {
+    var ownKeys = function(o) {
+        ownKeys = Object.getOwnPropertyNames || function (o) {
+            var ar = [];
+            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+            return ar;
+        };
+        return ownKeys(o);
+    };
+    return function (mod) {
+        if (mod && mod.__esModule) return mod;
+        var result = {};
+        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+        __setModuleDefault(result, mod);
+        return result;
+    };
+})();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.isCloudinaryConfigured = isCloudinaryConfigured;
 exports.uploadImageAsset = uploadImageAsset;
 exports.getCloudinarySignature = getCloudinarySignature;
-const fs_1 = __importDefault(require("fs"));
-const path_1 = __importDefault(require("path"));
-const crypto_1 = __importDefault(require("crypto"));
 const cloudinary_1 = require("cloudinary");
 const env_1 = require("../config/env");
 const MediaAsset_1 = require("../models/MediaAsset");
@@ -34,7 +61,8 @@ async function uploadImageAsset(params) {
     }
     let url = '';
     let publicId = '';
-    let provider = 'local';
+    let provider = 'mongodb';
+    let assetId;
     if (env_1.env.MEDIA_PROVIDER === 'cloudinary' && isCloudinaryConfigured()) {
         provider = 'cloudinary';
         const uploaded = await new Promise((resolve, reject) => {
@@ -52,30 +80,34 @@ async function uploadImageAsset(params) {
         });
         url = uploaded.secure_url;
         publicId = uploaded.public_id;
+        const asset = await MediaAsset_1.MediaAsset.create({
+            url,
+            publicId,
+            provider,
+            originalName: params.originalName,
+            mimeType: params.mimeType,
+            sizeBytes: params.sizeBytes,
+            entityType: params.entityType,
+            entityId: params.entityId,
+            uploadedBy: params.uploadedBy,
+        });
+        return asset;
     }
-    else {
-        if (process.env.VERCEL) {
-            throw new errors_1.AppError('Cloudinary credentials are required for image uploads on Vercel. Set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET in Vercel Environment Variables.', 400, 'MEDIA_NOT_CONFIGURED');
-        }
-        // Clean local fallback when Cloudinary credentials are not yet configured in local .env
-        const uploadDir = path_1.default.resolve(process.cwd(), 'uploads');
-        if (!fs_1.default.existsSync(uploadDir)) {
-            fs_1.default.mkdirSync(uploadDir, { recursive: true });
-        }
-        const ext = path_1.default.extname(params.originalName) || '.webp';
-        const fileName = `${Date.now()}-${crypto_1.default.randomBytes(6).toString('hex')}${ext}`;
-        fs_1.default.writeFileSync(path_1.default.join(uploadDir, fileName), params.buffer);
-        url = `/uploads/${fileName}`;
-        publicId = fileName;
-        provider = 'local';
-    }
+    // Persistent MongoDB storage fallback (works seamlessly on both Vercel & localhost without Cloudinary)
+    const preId = new (await Promise.resolve().then(() => __importStar(require('mongoose')))).default.Types.ObjectId();
+    assetId = preId.toString();
+    url = `/api/v1/catalogue/media/${assetId}`;
+    publicId = assetId;
+    provider = 'mongodb';
     const asset = await MediaAsset_1.MediaAsset.create({
+        _id: preId,
         url,
         publicId,
         provider,
         originalName: params.originalName,
         mimeType: params.mimeType,
         sizeBytes: params.sizeBytes,
+        data: params.buffer,
         entityType: params.entityType,
         entityId: params.entityId,
         uploadedBy: params.uploadedBy,

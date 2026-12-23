@@ -38,10 +38,11 @@ const mongoose_1 = __importStar(require("mongoose"));
 const mediaAssetSchema = new mongoose_1.Schema({
     url: { type: String, required: true },
     publicId: { type: String, required: true },
-    provider: { type: String, enum: ['cloudinary', 's3', 'local'], required: true },
+    provider: { type: String, enum: ['cloudinary', 's3', 'local', 'mongodb'], required: true },
     originalName: { type: String, required: true },
     mimeType: { type: String, required: true },
     sizeBytes: { type: Number, required: true },
+    data: { type: Buffer, select: false },
     entityType: { type: String },
     entityId: { type: String },
     uploadedBy: { type: mongoose_1.Schema.Types.ObjectId, ref: 'User' },

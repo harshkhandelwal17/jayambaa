@@ -9,6 +9,7 @@ const CapType_1 = require("../models/CapType");
 const Accessory_1 = require("../models/Accessory");
 const CustomerPricing_1 = require("../models/CustomerPricing");
 const Settings_1 = require("../models/Settings");
+const MediaAsset_1 = require("../models/MediaAsset");
 const auth_1 = require("../middleware/auth");
 const errorAndValidation_1 = require("../middleware/errorAndValidation");
 const configEngineService_1 = require("../services/configEngineService");
@@ -36,6 +37,24 @@ router.get('/public-config', async (_req, res, next) => {
                 },
             },
         });
+    }
+    catch (err) {
+        next(err);
+    }
+});
+router.get('/media/:id', async (req, res, next) => {
+    try {
+        const asset = await MediaAsset_1.MediaAsset.findById(req.params.id).select('+data mimeType').lean();
+        if (!asset || !asset.data) {
+            res.status(404).end();
+            return;
+        }
+        const buf = Buffer.isBuffer(asset.data)
+            ? asset.data
+            : Buffer.from(asset.data?.buffer || asset.data);
+        res.setHeader('Content-Type', asset.mimeType || 'image/jpeg');
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        res.send(buf);
     }
     catch (err) {
         next(err);

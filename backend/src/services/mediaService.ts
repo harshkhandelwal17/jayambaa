@@ -1,6 +1,3 @@
-import fs from 'fs';
-import path from 'path';
-import crypto from 'crypto';
 import { v2 as cloudinary } from 'cloudinary';
 import { env } from '../config/env';
 import { MediaAsset } from '../models/MediaAsset';
@@ -39,7 +36,8 @@ export async function uploadImageAsset(params: {
 
   let url = '';
   let publicId = '';
-  let provider: 'cloudinary' | 's3' | 'local' = 'local';
+  let provider: 'cloudinary' | 's3' | 'local' | 'mongodb' = 'mongodb';
+  let assetId: string | undefined;
 
   if (env.MEDIA_PROVIDER === 'cloudinary' && isCloudinaryConfigured()) {
     provider = 'cloudinary';
@@ -60,34 +58,37 @@ export async function uploadImageAsset(params: {
     });
     url = uploaded.secure_url;
     publicId = uploaded.public_id;
-  } else {
-    if (process.env.VERCEL) {
-      throw new AppError(
-        'Cloudinary credentials are required for image uploads on Vercel. Set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET in Vercel Environment Variables.',
-        400,
-        'MEDIA_NOT_CONFIGURED'
-      );
-    }
-    // Clean local fallback when Cloudinary credentials are not yet configured in local .env
-    const uploadDir = path.resolve(process.cwd(), 'uploads');
-    if (!fs.existsSync(uploadDir)) {
-      fs.mkdirSync(uploadDir, { recursive: true });
-    }
-    const ext = path.extname(params.originalName) || '.webp';
-    const fileName = `${Date.now()}-${crypto.randomBytes(6).toString('hex')}${ext}`;
-    fs.writeFileSync(path.join(uploadDir, fileName), params.buffer);
-    url = `/uploads/${fileName}`;
-    publicId = fileName;
-    provider = 'local';
+
+    const asset = await MediaAsset.create({
+      url,
+      publicId,
+      provider,
+      originalName: params.originalName,
+      mimeType: params.mimeType,
+      sizeBytes: params.sizeBytes,
+      entityType: params.entityType,
+      entityId: params.entityId,
+      uploadedBy: params.uploadedBy,
+    });
+    return asset;
   }
 
+  // Persistent MongoDB storage fallback (works seamlessly on both Vercel & localhost without Cloudinary)
+  const preId = new (await import('mongoose')).default.Types.ObjectId();
+  assetId = preId.toString();
+  url = `/api/v1/catalogue/media/${assetId}`;
+  publicId = assetId;
+  provider = 'mongodb';
+
   const asset = await MediaAsset.create({
+    _id: preId,
     url,
     publicId,
     provider,
     originalName: params.originalName,
     mimeType: params.mimeType,
     sizeBytes: params.sizeBytes,
+    data: params.buffer,
     entityType: params.entityType,
     entityId: params.entityId,
     uploadedBy: params.uploadedBy,
