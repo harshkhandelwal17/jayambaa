@@ -57,7 +57,7 @@ export const NotificationBell: React.FC<{ role: 'ADMIN' | 'PRODUCTION' | 'CUSTOM
         try {
           new Notification(newestUnread.title, {
             body: newestUnread.message,
-            icon: '/logo.png',
+            icon: '/pwa-192.png',
           });
         } catch {}
       }
@@ -101,7 +101,13 @@ export const NotificationBell: React.FC<{ role: 'ADMIN' | 'PRODUCTION' | 'CUSTOM
       </button>
 
       {open && (
-        <div className="absolute right-0 top-12 w-80 max-w-[90vw] bg-white border border-[#E4E7EC] rounded-2xl shadow-lg z-50 overflow-hidden">
+        <>
+          <div
+            className="fixed inset-0 z-40"
+            aria-hidden="true"
+            onClick={() => setOpen(false)}
+          />
+          <div className="fixed inset-x-3 top-16 sm:inset-x-auto sm:absolute sm:right-0 sm:top-12 sm:w-80 bg-white border border-[#E4E7EC] rounded-2xl shadow-xl z-50 overflow-hidden">
           <div className="px-3.5 py-2.5 border-b border-[#E4E7EC] flex items-center justify-between gap-2">
             <span className="text-xs font-bold text-[#17212B]">Alerts ({unreadCount} unread)</span>
             <div className="flex items-center gap-2">
@@ -150,6 +156,7 @@ export const NotificationBell: React.FC<{ role: 'ADMIN' | 'PRODUCTION' | 'CUSTOM
             )}
           </div>
         </div>
+        </>
       )}
     </div>
   );
