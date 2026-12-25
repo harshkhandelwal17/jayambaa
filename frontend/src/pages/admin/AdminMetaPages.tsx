@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Save, Upload, FileDown, FileSpreadsheet, RotateCcw } from 'lucide-react';
 import { apiFetch, apiUrl, formatINR } from '../../lib/api';
+import { useAppStore } from '../../store/useAppStore';
 import { AccessoryIcon, CapSwatchPhoto } from '../../components/BottlePreview';
 import { RupeeInput } from '../../components/RupeeInput';
 import { StatusBadge } from '../../components/StatusBadge';
@@ -980,10 +981,18 @@ export const AdminReportsPage: React.FC = () => {
 /* 4. Staff Management Page */
 export const AdminStaffPage: React.FC = () => {
   const queryClient = useQueryClient();
+  const { user: currentUser } = useAppStore();
   const [identifier, setIdentifier] = React.useState('');
   const [name, setName] = React.useState('');
   const [password, setPassword] = React.useState('');
   const [role, setRole] = React.useState<'ADMIN' | 'PRODUCTION'>('PRODUCTION');
+  const [confirmTarget, setConfirmTarget] = React.useState<{
+    _id: string;
+    identifier: string;
+    name: string;
+    role: string;
+    isActive: boolean;
+  } | null>(null);
 
   const { data } = useQuery({
     queryKey: ['admin-staff'],
@@ -1019,7 +1028,10 @@ export const AdminStaffPage: React.FC = () => {
         method: 'PUT',
         body: JSON.stringify({ isActive: !s.isActive }),
       }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin-staff'] }),
+    onSuccess: () => {
+      setConfirmTarget(null);
+      queryClient.invalidateQueries({ queryKey: ['admin-staff'] });
+    },
   });
 
   return (
@@ -1073,26 +1085,82 @@ export const AdminStaffPage: React.FC = () => {
       )}
 
       <div className="bg-white border border-[#E4E7EC] rounded-2xl divide-y divide-[#E4E7EC]">
-        {(data?.staff || []).map((s) => (
-          <div key={s._id} className="p-3.5 flex items-center justify-between">
-            <div>
-              <p className="text-sm font-bold text-[#17212B]">{s.name}</p>
-              <p className="text-xs text-gray-500">
-                ID: {s.identifier} · Role: {s.role}
-              </p>
+        {(data?.staff || []).map((s) => {
+          const isSelf = currentUser?.id === s._id || currentUser?.identifier === s.identifier;
+          return (
+            <div key={s._id} className="p-3.5 flex items-center justify-between gap-2">
+              <div>
+                <div className="flex items-center gap-2">
+                  <p className="text-sm font-bold text-[#17212B]">{s.name}</p>
+                  {isSelf && (
+                    <span className="px-2 py-0.5 rounded-full bg-[#EDF5EF] text-[#185A2A] text-[10px] font-bold">
+                      You (Logged In)
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-gray-500">
+                  ID: {s.identifier} · Role: {s.role}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={isSelf}
+                title={isSelf ? 'Aap apna khud ka Admin account disable nahi kar sakte' : undefined}
+                onClick={() => setConfirmTarget(s)}
+                className={`min-h-[38px] px-3 rounded-lg text-xs font-bold border disabled:opacity-50 disabled:cursor-not-allowed ${
+                  s.isActive ? 'bg-green-50 border-green-200 text-green-800' : 'bg-red-50 border-red-200 text-red-700'
+                }`}
+              >
+                {s.isActive ? 'Active' : 'Disabled'}
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => toggleMutation.mutate(s)}
-              className={`min-h-[38px] px-3 rounded-lg text-xs font-bold border ${
-                s.isActive ? 'bg-green-50 border-green-200 text-green-800' : 'bg-red-50 border-red-200 text-red-700'
-              }`}
-            >
-              {s.isActive ? 'Active' : 'Disabled'}
-            </button>
-          </div>
-        ))}
+          );
+        })}
       </div>
+
+      {confirmTarget && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-5 space-y-3">
+            <h2 className="text-base font-bold text-[#17212B]">
+              {confirmTarget.isActive ? 'Disable Staff Account?' : 'Enable Staff Account?'}
+            </h2>
+            <p className="text-xs text-gray-600">
+              {confirmTarget.isActive
+                ? `Kya aap sure hain ki "${confirmTarget.name}" (${confirmTarget.role}) ko disable karna hai? Unka active session turant logout ho jayega.`
+                : `Kya aap "${confirmTarget.name}" (${confirmTarget.role}) ko wapas enable karna chahte hain?`}
+            </p>
+            {toggleMutation.isError && (
+              <p className="text-xs font-semibold text-red-600">{(toggleMutation.error as Error).message}</p>
+            )}
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  toggleMutation.reset();
+                  setConfirmTarget(null);
+                }}
+                className="min-h-[42px] rounded-xl border border-[#E4E7EC] text-sm font-semibold"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={toggleMutation.isPending}
+                onClick={() => toggleMutation.mutate(confirmTarget)}
+                className={`min-h-[42px] rounded-xl text-white text-sm font-bold disabled:opacity-50 ${
+                  confirmTarget.isActive ? 'bg-red-600 hover:bg-red-700' : 'bg-[#287A38] hover:bg-[#185A2A]'
+                }`}
+              >
+                {toggleMutation.isPending
+                  ? 'Updating...'
+                  : confirmTarget.isActive
+                  ? 'Yes, Disable'
+                  : 'Yes, Enable'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

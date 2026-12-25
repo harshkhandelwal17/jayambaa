@@ -256,6 +256,7 @@ router.post('/customers/:id/collect-payment', (0, auth_1.requirePermission)('ord
             if (req.body.paymentNote) {
                 order.paymentNote = req.body.paymentNote;
             }
+            order.paymentUpdatedAt = new Date();
             await order.save();
             remaining -= apply;
             appliedPaise += apply;

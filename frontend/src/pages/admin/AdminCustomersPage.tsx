@@ -44,6 +44,7 @@ export const AdminCustomersPage: React.FC = () => {
   const [collectAmountPaise, setCollectAmountPaise] = React.useState(0);
   const [collectMode, setCollectMode] = React.useState<'CASH' | 'UPI' | 'BANK_TRANSFER' | 'CHEQUE'>('CASH');
   const [collectNote, setCollectNote] = React.useState('');
+  const [confirmToggleCustomer, setConfirmToggleCustomer] = React.useState<CustomerRow | null>(null);
 
   const emptyForm = {
     contactName: '',
@@ -125,7 +126,12 @@ export const AdminCustomersPage: React.FC = () => {
         method: 'PUT',
         body: JSON.stringify({ status: c.status === 'ACTIVE' ? 'DISABLED' : 'ACTIVE' }),
       }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin-customers'] }),
+    onSuccess: (_res, c) => {
+      setConfirmToggleCustomer(null);
+      setToastMsg(`${c.companyName} ${c.status === 'ACTIVE' ? 'disabled' : 'enabled'}.`);
+      setTimeout(() => setToastMsg(''), 3500);
+      queryClient.invalidateQueries({ queryKey: ['admin-customers'] });
+    },
   });
 
   const resetPwdMutation = useMutation({
@@ -469,7 +475,7 @@ export const AdminCustomersPage: React.FC = () => {
                         </button>
                         <button
                           type="button"
-                          onClick={() => toggleStatusMutation.mutate(c)}
+                          onClick={() => setConfirmToggleCustomer(c)}
                           className="h-8 px-2.5 rounded-lg border border-[#E4E7EC] text-xs font-semibold hover:bg-gray-50"
                         >
                           {c.status === 'ACTIVE' ? 'Disable' : 'Enable'}
@@ -549,7 +555,7 @@ export const AdminCustomersPage: React.FC = () => {
                   </button>
                   <button
                     type="button"
-                    onClick={() => toggleStatusMutation.mutate(c)}
+                    onClick={() => setConfirmToggleCustomer(c)}
                     className="min-h-[38px] px-3 rounded-lg border border-[#E4E7EC] text-xs font-semibold"
                   >
                     {c.status === 'ACTIVE' ? 'Disable' : 'Enable'}
@@ -931,6 +937,52 @@ export const AdminCustomersPage: React.FC = () => {
                 className="min-h-[44px] rounded-xl bg-[#287A38] hover:bg-[#185A2A] text-white text-sm font-bold disabled:opacity-50"
               >
                 {collectPaymentMutation.isPending ? 'Saving...' : 'Save Payment (Jama)'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {confirmToggleCustomer && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-5 space-y-3">
+            <h2 className="text-base font-bold text-[#17212B]">
+              {confirmToggleCustomer.status === 'ACTIVE' ? 'Disable Customer Account?' : 'Enable Customer Account?'}
+            </h2>
+            <p className="text-xs text-gray-600">
+              {confirmToggleCustomer.status === 'ACTIVE'
+                ? `Kya aap sure hain ki "${confirmToggleCustomer.companyName}" (${confirmToggleCustomer.customerCode} · ${confirmToggleCustomer.mobile}) ko disable karna hai? Unka login turant band aur logout ho jayega.`
+                : `Kya aap "${confirmToggleCustomer.companyName}" (${confirmToggleCustomer.customerCode}) ko wapas enable karna chahte hain?`}
+            </p>
+            {toggleStatusMutation.isError && (
+              <p className="text-xs font-semibold text-red-600">{(toggleStatusMutation.error as Error).message}</p>
+            )}
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  toggleStatusMutation.reset();
+                  setConfirmToggleCustomer(null);
+                }}
+                className="min-h-[44px] rounded-xl border border-[#E4E7EC] text-sm font-semibold"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={toggleStatusMutation.isPending}
+                onClick={() => toggleStatusMutation.mutate(confirmToggleCustomer)}
+                className={`min-h-[44px] rounded-xl text-white text-sm font-bold disabled:opacity-50 ${
+                  confirmToggleCustomer.status === 'ACTIVE'
+                    ? 'bg-red-600 hover:bg-red-700'
+                    : 'bg-[#287A38] hover:bg-[#185A2A]'
+                }`}
+              >
+                {toggleStatusMutation.isPending
+                  ? 'Updating...'
+                  : confirmToggleCustomer.status === 'ACTIVE'
+                  ? 'Yes, Disable'
+                  : 'Yes, Enable'}
               </button>
             </div>
           </div>

@@ -292,6 +292,7 @@ router.post(
         if (req.body.paymentNote) {
           order.paymentNote = req.body.paymentNote;
         }
+        order.paymentUpdatedAt = new Date();
         await order.save();
 
         remaining -= apply;

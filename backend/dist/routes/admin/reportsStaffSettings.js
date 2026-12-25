@@ -578,6 +578,22 @@ router.post('/staff', (0, auth_1.requirePermission)('staff:write'), (0, errorAnd
 });
 router.put('/staff/:id', (0, auth_1.requirePermission)('staff:write'), async (req, res, next) => {
     try {
+        if (req.body.isActive === false) {
+            if (req.params.id === req.auth.user._id.toString()) {
+                throw new errors_1.AppError('Aap apna khud ka Admin account disable nahi kar sakte.', 400, 'SELF_DISABLE_BLOCKED');
+            }
+            const targetUser = await User_1.User.findById(req.params.id).select('role').lean();
+            if (targetUser?.role === 'ADMIN') {
+                const otherActiveAdmins = await User_1.User.countDocuments({
+                    role: 'ADMIN',
+                    isActive: true,
+                    _id: { $ne: req.params.id },
+                });
+                if (otherActiveAdmins === 0) {
+                    throw new errors_1.AppError('Kam se kam ek active Admin account rehna zaroori hai.', 400, 'LAST_ADMIN_BLOCKED');
+                }
+            }
+        }
         const update = {};
         if (req.body.name)
             update.name = req.body.name;
